@@ -1,7 +1,7 @@
 // Logique des jeux, sans affichage.
 
 /* ---------- Mots mêlés ---------- */
-const TAILLE = 10, MOTS_PAR_GRILLE = 8;
+const TAILLE = 8, MOTS_PAR_GRILLE = 6; // peu de lettres, donc de très grosses lettres
 const ACCENTS = { œ: 'oe', à: 'a', â: 'a', ä: 'a', ç: 'c', é: 'e', è: 'e', ê: 'e', ë: 'e', î: 'i', ï: 'i', ô: 'o', ö: 'o', ù: 'u', û: 'u', ü: 'u' };
 const lettres = m => m.toLowerCase().replace(/[^a-z]/g, x => ACCENTS[x] || '').toUpperCase();
 
@@ -26,13 +26,14 @@ const SENS = [
 ];
 const INTERDITS = /PUTE|MERDE|SALOPE|ENCUL|BITE|COUILLE|NAZI|CONNE|CONNA|PUTAIN|CHATTE|NIQUE|MORT|SEXE/;
 
-// numero : 0, 1, 2... Les 24 mots d'un thème servent tous avant de revenir, dans un autre mélange.
+// numero : 0, 1, 2... Presque tous les mots courts d'un thème servent avant de revenir, dans un autre mélange.
 function creerGrille(mots, theme, numero, niveau) {
-  const paquet = Math.floor(numero / 3), part = numero % 3;
+  const courts = mots.filter(m => lettres(m).length <= TAILLE), lots = Math.floor(courts.length / MOTS_PAR_GRILLE);
+  const paquet = Math.floor(numero / lots), part = numero % lots;
   const rp = hasard(theme * 1000 + paquet), choisis = [];
-  // Mots distribués par longueur, trois par trois, pour que chaque grille ait des mots courts et longs.
-  const tries = melange(mots, rp).sort((a, b) => lettres(b).length - lettres(a).length);
-  for (let i = 0; i < tries.length; i += 3) choisis.push(melange(tries.slice(i, i + 3), rp)[part]);
+  // Mots distribués par longueur, pour que chaque grille ait des mots courts et longs.
+  const tries = melange(courts, rp).slice(0, lots * MOTS_PAR_GRILLE).sort((a, b) => lettres(b).length - lettres(a).length);
+  for (let i = 0; i < tries.length; i += lots) choisis.push(melange(tries.slice(i, i + lots), rp)[part]);
   const r = hasard(500000 + theme * 9000 + numero * 3 + niveau);
   const liste = melange(choisis, r).map(m => ({ nom: m, l: lettres(m) }));
   const ordre = liste.slice().sort((a, b) => b.l.length - a.l.length);

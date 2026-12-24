@@ -5,13 +5,33 @@ const THEMES = [].concat(...Object.keys(BANQUE).map(f => Object.keys(BANQUE[f]).
 let memo = { niveau: 0, finies: {}, rang: {}, trouves: null, dames: null };
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(memo)); } catch (e) {} };
 
+/* ---------- Voix et couleurs ---------- */
+const VOIX = window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null;
+let phrase; // gardée ici, sinon Safari peut l'oublier avant la fin
+function lis(t) {
+  if (!VOIX || memo.muet || !t) return;
+  VOIX.cancel();
+  phrase = new SpeechSynthesisUtterance(t);
+  phrase.lang = 'fr-FR'; phrase.rate = .9;
+  VOIX.speak(phrase);
+}
+function reglages() {
+  document.documentElement.className = memo.noir ? 'noir' : '';
+  $('modeFond').textContent = memo.noir ? 'Fond clair' : 'Fond noir';
+  $('modeVoix').textContent = memo.muet ? 'Voix : non' : 'Voix : oui';
+  $('modeVoix').hidden = !VOIX;
+}
+$('modeFond').onclick = () => { memo.noir = !memo.noir; garder(); reglages(); lis(memo.noir ? 'Fond noir' : 'Fond clair'); };
+$('modeVoix').onclick = () => { memo.muet = !memo.muet; if (memo.muet && VOIX) VOIX.cancel(); garder(); reglages(); lis('La voix est activée'); };
+
 /* ---------- Navigation ---------- */
 const VUES = { accueil: 'accueil', themes: 'themes', grille: 'grilleVue', dames: 'dames', fleches: 'flechesListe', fleche: 'flecheVue', memory: 'memory' };
 function montrer() {
   let v = location.hash.slice(1);
-  if (!VUES[v] || (v === 'grille' && !memo.trouves) || (v === 'fleche' && !memo.fl)) v = 'accueil';
+  if (!VUES[v] || (v === 'grille' && !(memo.trouves && memo.trouves.v === TAILLE)) || (v === 'fleche' && !memo.fl)) v = 'accueil';
   for (const k in VUES) $(VUES[k]).hidden = k !== v;
-  $('bravo').hidden = $('dRegles').hidden = true;
+  $('bravo').hidden = $('dRegles').hidden = $('dOptions').hidden = true;
+  if (VOIX) VOIX.cancel();
   scrollTo(0, 0);
   if (v === 'themes') dessinerThemes();
   if (v === 'grille') ouvrirGrille();
@@ -31,23 +51,21 @@ function tailler() {
     if (v.hidden) continue;
     const large = L >= 820 && L > H, tete = v.querySelector('header').offsetHeight;
     v.className = large ? 'jeu large' : 'jeu';
-    const place = large ? Math.min(L * .57, H - tete - 30) : Math.min(700, L - 24, Math.max(290, H - tete - v.querySelector('aside').offsetHeight - 46));
+    const place = large ? Math.min(L * .62, H - tete - 18) : Math.min(L - 16, Math.max(290, H - tete - v.querySelector('aside').offsetHeight - 28));
     const cote = Math.floor(place / 10) * 10;
     v.querySelector('.cadre').style.width = cote + 'px';
-    if (id === 'dames') $('damier').style.height = cote - 20 + 'px';
+    if (id === 'dames') $('damier').style.height = cote - 12 + 'px';
     else {
       $('grille').style.height = cote + 'px';
-      $('cases').style.fontSize = cote * .068 + 'px';
-      $('cases').style.lineHeight = (cote - 8) / 10 + 'px';
+      $('cases').style.fontSize = cote * .085 + 'px';
+      $('cases').style.lineHeight = (cote - 8) / TAILLE + 'px';
     }
   }
 }
 const aller = v => { if (location.hash === '#' + v) montrer(); else location.hash = v; };
 for (const b of document.querySelectorAll('[data-va]')) b.onclick = () => aller(b.dataset.va);
-$('versMots').onclick = () => aller('themes');
-$('versFleches').onclick = () => aller('fleches');
-$('versMemory').onclick = () => aller('memory');
-$('versDames').onclick = () => aller('dames');
+// Le nom est lu pendant l'appui : Safari n'autorise la voix qu'après un premier toucher.
+for (const [id, vue] of [['versMots', 'themes'], ['versFleches', 'fleches'], ['versMemory', 'memory'], ['versDames', 'dames']]) $(id).onclick = () => { lis($(id).lastChild.textContent); aller(vue); };
 
 function boite(titre, texte, oui, faire, non, sinon) {
   $('bravoTitre').textContent = titre; $('bravoTexte').textContent = texte;
@@ -55,6 +73,7 @@ function boite(titre, texte, oui, faire, non, sinon) {
   $('bravoOui').onclick = () => { $('bravo').hidden = true; faire(); };
   $('bravoNon').onclick = () => { $('bravo').hidden = true; if (sinon) sinon(); };
   $('bravo').hidden = false;
+  lis(titre + ' ' + texte);
 }
 
 /* ---------- Dessins de l'accueil ---------- */
@@ -93,17 +112,17 @@ $('familles').onclick = e => { const b = e.target.closest('button'); if (b) comm
 $('hasard').onclick = () => commencer(Math.floor(Math.random() * THEMES.length));
 
 /* ---------- Mots mêlés ---------- */
-const TEINTES = ['#ffc2cb', '#a9dcf5', '#c3e8a4', '#ffd98a', '#d9c4f5', '#ffc49b', '#a5e6d8', '#e6dc8b'];
-let grille, ancre = null, depart = null, bout = null, minuterie;
+const TEINTES = ['#a9dcf5', '#ffc2cb', '#c3e8a4', '#ffc98a', '#d9c4f5', '#a5e6d8'], SOMBRES = ['#0b4f8a', '#8a1538', '#1f6a24', '#8a4a00', '#5a2a9a', '#006a60'];
+let cible = 0, avisMots = '', grille, ancre = null, depart = null, bout = null, minuterie;
 function commencer(t) { // reprend la grille en cours si c'est le même thème et le même niveau
   const g = memo.trouves;
-  if (!g || g.t !== t || g.niveau !== memo.niveau || g.mots.length >= MOTS_PAR_GRILLE) nouvelleGrille(t);
+  if (!g || g.v !== TAILLE || g.t !== t || g.niveau !== memo.niveau || g.mots.length >= MOTS_PAR_GRILLE) nouvelleGrille(t);
   aller('grille');
 }
 function nouvelleGrille(t) {
   const n = memo.rang[t] | 0;
   memo.rang[t] = n + 1;
-  memo.trouves = { t, n, niveau: memo.niveau, mots: [] };
+  memo.trouves = { v: TAILLE, t, n, niveau: memo.niveau, mots: [] };
   garder();
 }
 function ouvrirGrille() {
@@ -111,37 +130,55 @@ function ouvrirGrille() {
   grille = creerGrille(THEMES[g.t].mots, g.t, g.n, g.niveau);
   ancre = depart = null;
   clearTimeout(minuterie);
-  $('titreGrille').textContent = THEMES[g.t].nom;
-  $('cases').innerHTML = grille.lettres.map((l, i) => `<span style="left:${i % 10 * 10}%;top:${Math.floor(i / 10) * 10}%">${l}</span>`).join('');
-  dessinerGrille(); consigne();
+  $('cases').innerHTML = grille.lettres.map((l, i) => `<span style="left:${i % TAILLE * 12.5}%;top:${Math.floor(i / TAILLE) * 12.5}%">${l}</span>`).join('');
+  avisMots = ''; cible = -1; dessinerGrille(); chercher(1, THEMES[g.t].nom + '. ');
 }
-const consigne = () => $('msgMots').textContent = ancre !== null ? 'Touchez la dernière lettre' : 'Touchez la première lettre';
-function dire(t) { $('msgMots').textContent = t; clearTimeout(minuterie); minuterie = setTimeout(consigne, 3000); }
-const trait = (a, b, k) => `<line x1="${a % 10 + .5}" y1="${Math.floor(a / 10) + .5}" x2="${b % 10 + .501}" y2="${Math.floor(b / 10) + .5}" stroke="${k}"/>`;
+// Un seul mot affiché à la fois, en énorme. Les flèches passent au mot suivant ; n'importe quel mot de la liste compte.
+const restant = m => !memo.trouves.mots.some(x => x.l === m.l);
+function chercher(pas, avant = '') {
+  const n = grille.mots.length;
+  for (let k = 0; k < n; k++) { cible = (cible + pas + n) % n; if (restant(grille.mots[cible])) break; }
+  avisMots = ''; consigne();
+  lis(avant + 'Cherchez : ' + grille.mots[cible].nom);
+}
+function consigne() {
+  const reste = grille.mots.filter(restant).length;
+  $('msgMots').innerHTML = avisMots || `<small>${ancre !== null ? 'Touchez la dernière lettre' : reste > 1 ? 'Encore ' + reste + ' mots' : 'Dernier mot'}</small><b>${grille.mots[cible].nom}</b>`;
+}
+function dire(t, suite) {
+  avisMots = t; consigne(); lis(t);
+  clearTimeout(minuterie);
+  minuterie = setTimeout(() => { avisMots = ''; if ($('grilleVue').hidden) return; if (suite) suite(); else consigne(); }, 3000);
+}
+$('motAvant').onclick = () => { clearTimeout(minuterie); chercher(-1); };
+$('motApres').onclick = () => { clearTimeout(minuterie); chercher(1); };
+$('msgMots').onclick = () => lis('Cherchez : ' + grille.mots[cible].nom + '. ' + [...grille.mots[cible].l].join(', '));
+const trait = (a, b, k) => `<line x1="${a % TAILLE + .5}" y1="${Math.floor(a / TAILLE) + .5}" x2="${b % TAILLE + .501}" y2="${Math.floor(b / TAILLE) + .5}" stroke="${k}"/>`;
 function dessinerGrille() {
   const f = memo.trouves.mots;
-  let s = f.map((x, i) => trait(x.a, x.b, TEINTES[i % 8])).join('');
-  if (depart !== null && bout !== null) s += trait(depart, bout, '#ffe169');
-  else if (ancre !== null) s += trait(ancre, ancre, '#ffe169');
+  let s = f.map((x, i) => trait(x.a, x.b, (memo.noir ? SOMBRES : TEINTES)[i % 6])).join('');
+  const vif = memo.noir ? '#d00020' : '#ffd000';
+  if (depart !== null && bout !== null) s += trait(depart, bout, vif);
+  else if (ancre !== null) s += trait(ancre, ancre, vif);
   $('traits').innerHTML = s;
-  $('mots').innerHTML = grille.mots.map(m => `<li class="${f.some(x => x.l === m.l) ? 'ok' : ''}">${m.nom}</li>`).join('');
 }
 function caseSous(e) {
-  const r = $('cases').getBoundingClientRect(), b = v => Math.max(0, Math.min(9, Math.floor(v * 10)));
-  return b((e.clientY - r.top) / r.height) * 10 + b((e.clientX - r.left) / r.width);
+  const r = $('cases').getBoundingClientRect(), b = v => Math.max(0, Math.min(TAILLE - 1, Math.floor(v * TAILLE)));
+  return b((e.clientY - r.top) / r.height) * TAILLE + b((e.clientX - r.left) / r.width);
 }
 function aligner(a, b) { // ramène le doigt sur la ligne droite ou la diagonale la plus proche
-  const la = Math.floor(a / 10), ca = a % 10, dl = Math.floor(b / 10) - la, dc = b % 10 - ca;
+  const la = Math.floor(a / TAILLE), ca = a % TAILLE, dl = Math.floor(b / TAILLE) - la, dc = b % TAILLE - ca;
   const o = Math.round(Math.atan2(dl, dc) / (Math.PI / 4)) * Math.PI / 4;
   const sl = Math.round(Math.sin(o)), sc = Math.round(Math.cos(o));
   let n = Math.max(Math.abs(dl), Math.abs(dc));
-  while (n && !dans(la + sl * n, ca + sc * n)) n--;
-  return (la + sl * n) * 10 + ca + sc * n;
+  const bon = v => v >= 0 && v < TAILLE;
+  while (n && !(bon(la + sl * n) && bon(ca + sc * n))) n--;
+  return (la + sl * n) * TAILLE + ca + sc * n;
 }
 function lire(a, b) {
-  const dl = Math.floor(b / 10) - Math.floor(a / 10), dc = b % 10 - a % 10, n = Math.max(Math.abs(dl), Math.abs(dc));
+  const dl = Math.floor(b / TAILLE) - Math.floor(a / TAILLE), dc = b % TAILLE - a % TAILLE, n = Math.max(Math.abs(dl), Math.abs(dc));
   let t = '';
-  for (let i = 0; i <= n; i++) t += grille.lettres[a + (n ? (dl * 10 + dc) / n * i : 0)];
+  for (let i = 0; i <= n; i++) t += grille.lettres[a + (n ? (dl * TAILLE + dc) / n * i : 0)];
   return t;
 }
 function essayer(a, b) {
@@ -150,11 +187,12 @@ function essayer(a, b) {
   if (!m) return dire('Ce mot n\'est pas dans la liste');
   if (f.some(x => x.l === m.l)) return dire('Vous l\'avez déjà trouvé');
   f.push({ l: m.l, a, b });
-  dire('Bravo ! ' + m.nom);
-  if (f.length === grille.mots.length) {
+  const fini = f.length === grille.mots.length;
+  dire('Bravo ! ' + m.nom, fini ? () => {} : () => { if (restant(grille.mots[cible])) consigne(); else chercher(1); });
+  if (fini) {
     const i = memo.trouves.t;
     memo.finies[i] = (memo.finies[i] | 0) + 1;
-    setTimeout(() => { if (!$('grilleVue').hidden) boite('Bravo !', 'Vous avez trouvé tous les mots.', 'Une autre grille', () => { nouvelleGrille(i); ouvrirGrille(); }, 'Changer de thème', () => aller('themes')); }, 900);
+    setTimeout(() => { if (!$('grilleVue').hidden) boite('Bravo !', 'Vous avez trouvé tous les mots.', 'Une autre grille', () => { nouvelleGrille(i); ouvrirGrille(); }, 'Changer de thème', () => aller('themes')); }, 1800);
   }
   garder();
 }
@@ -191,13 +229,13 @@ if (window.PointerEvent) {
   G.addEventListener('touchcancel', lacher);
 }
 $('indice').onclick = () => {
-  const m = grille.mots.find(m => !memo.trouves.mots.some(x => x.l === m.l));
-  if (!m) return;
+  const m = grille.mots[cible];
+  if (!restant(m)) return;
   for (const x of $('cases').querySelectorAll('.indice')) x.classList.remove('indice');
   const c = $('cases').children[m.debut];
   c.classList.add('indice');
-  setTimeout(() => c.classList.remove('indice'), 4000);
-  dire('« ' + m.nom + ' » commence ici');
+  setTimeout(() => c.classList.remove('indice'), 6000);
+  dire(m.nom + ' commence sur la case rouge');
 };
 $('autre').onclick = () => { nouvelleGrille(memo.trouves.t); ouvrirGrille(); };
 
@@ -232,7 +270,7 @@ function recommencer() { jeton++; D = neuve(); tour(); }
 function textes() {
   if (D.fin) return D.fin;
   if (occupe) return D.adeux ? '...' : D.camp === -1 ? 'L\'ordinateur joue...' : '...';
-  if (choix !== null) return etape ? 'Continuez la prise' : 'Touchez un rond jaune';
+  if (choix !== null) return etape ? 'Continuez la prise' : 'Touchez une case à rond blanc';
   const qui = D.adeux ? (D.camp === 1 ? 'Aux blancs' : 'Aux noirs') : 'À vous';
   return possibles[0].pris.length ? qui + ' : il faut prendre !' : qui + ' de jouer';
 }
@@ -251,7 +289,9 @@ function dessinerDames(b = D.b, pris = []) {
   }).join('');
   if (focus) $('damier').querySelector(`[data-c="${focus}"]`).focus({ preventScroll: true });
   $('nbB').textContent = b.filter(p => p > 0).length; $('nbN').textContent = b.filter(p => p < 0).length;
-  $('msgDames').textContent = textes();
+  const t = textes();
+  if (t !== '...' && t !== $('msgDames').textContent) lis(t);
+  $('msgDames').textContent = t;
   for (const x of $('nivDames').children) x.setAttribute('aria-pressed', +x.dataset.n === D.niveau);
   $('nivDames').hidden = D.adeux;
   $('adeux').textContent = D.adeux ? 'Contre l\'ordinateur' : 'Jouer à deux';
@@ -306,7 +346,8 @@ $('damier').onclick = async e => {
   const miens = possibles.filter(m => m.chemin[0] === c);
   choix = miens.length && !(choix && choix[0].chemin[0] === c) ? miens : null;
   dessinerDames();
-  if (!miens.length && D.b[c] * D.camp > 0) $('msgDames').textContent = possibles[0].pris.length ? 'Il faut prendre avec un pion entouré de jaune' : 'Ce pion est bloqué';
+  if (!miens.length && D.b[c] * D.camp > 0) $('msgDames').textContent = possibles[0].pris.length ? 'Prenez avec un pion sur fond bleu' : 'Ce pion est bloqué';
+  if (!miens.length) lis($('msgDames').textContent);
 };
 $('annuler').onclick = () => {
   if (!D.passe.length) return;
@@ -317,10 +358,13 @@ $('annuler').onclick = () => {
   tour();
 };
 $('nivDames').onclick = e => { const b = e.target.closest('button'); if (b) { D.niveau = +b.dataset.n; sauver(); for (const x of $('nivDames').children) x.setAttribute('aria-pressed', x === b); } };
-$('adeux').onclick = () => { jeton++; D.adeux = !D.adeux; tour(); tailler(); };
-$('nouvelle').onclick = () => { if (!D.passe.length || D.fin) recommencer(); else boite('Recommencer ?', 'La partie en cours sera effacée.', 'Oui, recommencer', recommencer, 'Non, continuer'); };
-$('regles').onclick = () => $('dRegles').hidden = false;
-$('fermeRegles').onclick = () => $('dRegles').hidden = true;
+$('adeux').onclick = () => { jeton++; D.adeux = !D.adeux; tour(); tailler(); $('dOptions').hidden = true; };
+$('nouvelle').onclick = () => { $('dOptions').hidden = true; if (!D.passe.length || D.fin) recommencer(); else boite('Recommencer ?', 'La partie en cours sera effacée.', 'Oui, recommencer', recommencer, 'Non, continuer'); };
+$('options').onclick = () => $('dOptions').hidden = false;
+$('fermeOptions').onclick = () => $('dOptions').hidden = true;
+$('msgDames').onclick = () => lis($('msgDames').textContent);
+$('regles').onclick = () => { $('dOptions').hidden = true; $('dRegles').hidden = false; lis($('dRegles').textContent); };
+$('fermeRegles').onclick = () => { $('dRegles').hidden = true; if (VOIX) VOIX.cancel(); };
 
 /* ---------- Mots fléchés ---------- */
 // Une grille = 8 colonnes x 7 lignes. Chaque entrée : case de la définition | sens | MOT | définition.
@@ -346,7 +390,6 @@ $('reprendre').onclick = () => choisirGrille(memo.fl.n);
 function ouvrirFleche() {
   nf = memo.fl.n; F = GF[nf]; fautes = []; avis = '';
   if (memo.fl.ok[nf]) { delete memo.fl.ok[nf]; delete memo.fl.g[nf]; } // une grille finie se rejoue à neuf
-  $('titreFleche').textContent = 'Grille ' + (nf + 1);
   const parCase = {};
   F.forEach((m, i) => (parCase[m.c] = parCase[m.c] || []).push(i));
   let h = '';
@@ -355,7 +398,7 @@ function ouvrirFleche() {
     const d = parCase[i];
     if (d) {
       d.sort((a, b) => F[b].sort - F[a].sort);
-      h += `<div class="def${d.length > 1 ? ' deux' : ''}" style="${pos}">` + d.map(k => `<button data-m="${k}"><span lang="fr">${F[k].def}</span></button>`).join('') + '</div>';
+      h += `<button class="def" data-m="${d.join()}" style="${pos}" aria-label="Définition">?</button>`;
     } else h += `<button class="lettre" data-i="${i}" style="${pos}"><b></b></button>`;
   }
   $('tableau').innerHTML = h;
@@ -379,39 +422,50 @@ function activer(k, i) {
   const m = F[k], vide = m.cases.filter(x => lettresF()[x] === ' ')[0];
   curseur = i !== undefined ? i : vide !== undefined ? vide : m.cases[0];
   dessinerFleche();
+  lireDef();
 }
 function dessinerFleche() {
   const m = F[actif], s = lettresF();
   for (const b of $('tableau').querySelectorAll('.lettre')) {
     const i = +b.dataset.i;
     b.firstChild.textContent = s[i];
-    b.className = 'lettre' + (i === curseur ? ' ici' : m.cases.indexOf(i) >= 0 ? ' mot' : '') + (fautes.indexOf(i) >= 0 ? ' faute' : '');
+    b.className = 'lettre' + (s[i] !== ' ' ? ' pose' : '') + (i === curseur ? ' ici' : m.cases.indexOf(i) >= 0 ? ' mot' : '') + (fautes.indexOf(i) >= 0 ? ' faute' : '');
     b.setAttribute('aria-label', `ligne ${Math.floor(i / LF) + 1}, colonne ${i % LF + 1}, ${s[i] === ' ' ? 'vide' : s[i]}`);
   }
-  for (const b of $('tableau').querySelectorAll('[data-m]')) b.className = +b.dataset.m === actif ? 'actif' : '';
-  $('defGrande').innerHTML = avis || `${m.def} <small>${m.mot.length} lettres</small>`;
+  for (const b of $('tableau').querySelectorAll('.def')) b.className = 'def' + (b.dataset.m.split(',').indexOf('' + actif) >= 0 ? ' actif' : '');
+  $('defGrande').innerHTML = avis ? `<span>${avis}</span>` : `<span>${m.def}</span><div aria-label="${m.mot.length} lettres">${m.cases.map(i => `<i class="${i === curseur ? 'ici' : ''}">${s[i] === ' ' ? '&nbsp;' : s[i]}</i>`).join('')}</div>`;
+  ajusterDef();
 }
-function annoncer(t) { avis = t; dessinerFleche(); clearTimeout(minF); minF = setTimeout(() => { avis = ''; if (F) dessinerFleche(); }, 3500); }
+// Le plus gros texte possible dans le bandeau
+function ajusterDef() {
+  const d = $('defGrande'), t = d.firstChild;
+  let p = d.clientWidth < 400 ? 30 : 50;
+  if (!t) return;
+  do d.style.fontSize = p + 'px'; while ((t.offsetHeight > d.clientHeight - (avis ? 6 : d.lastChild.offsetHeight + 14) || t.scrollWidth > t.clientWidth) && --p > 18);
+}
+// Lit la définition et, s'il y en a, les lettres déjà posées
+function lireDef() {
+  const m = F[actif], s = m.cases.map(i => lettresF()[i]);
+  lis(`${m.def}. ${m.mot.length} lettres.` + (s.some(x => x !== ' ') ? ' ' + s.map(x => x === ' ' ? 'vide' : x).join(', ') : ''));
+}
+$('defGrande').onclick = () => lireDef();
+function annoncer(t) { avis = t; lis(t); dessinerFleche(); clearTimeout(minF); minF = setTimeout(() => { avis = ''; if (F) dessinerFleche(); }, 3500); }
 // Taille des cases, puis plus gros texte possible dans chaque définition
 function taillerFleche(L, H) {
   const v = $('flecheVue'), large = L >= 820 && L > H, tete = v.querySelector('header').offsetHeight;
   v.className = large ? 'jeu large' : 'jeu';
-  const haut = large ? H - tete - 30 : Math.max(290, H - tete - v.querySelector('aside').offsetHeight - 44);
-  const c = Math.floor(Math.min(haut / HF, (large ? L - 390 : L - 20) / LF));
-  const cadre = v.querySelector('.cadre');
-  cadre.style.width = c * LF + 4 + 'px';
+  const bh = $('bandeau').offsetHeight;
+  const haut = H - tete - bh - (large ? 24 : v.querySelector('aside').offsetHeight + 34);
+  const c = Math.floor(Math.min(Math.max(large ? 0 : 230, haut) / HF, (large ? L - 470 : L - 20) / LF));
+  v.querySelector('.cadre').style.width = c * LF + 6 + 'px';
   $('tableau').style.height = c * HF + 'px';
-  $('tableau').style.fontSize = c * .6 + 'px';
-  for (const b of $('tableau').querySelectorAll('[data-m]')) {
-    const t = b.firstChild;
-    let p = Math.min(22, Math.round(c * .24));
-    do t.style.fontSize = p + 'px'; while ((t.offsetHeight > b.clientHeight - 1 || t.scrollWidth > t.clientWidth) && --p > 8);
-  }
+  $('tableau').style.fontSize = c * .74 + 'px';
+  ajusterDef();
 }
 $('tableau').onclick = e => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.dataset.m) return activer(+b.dataset.m);
+  if (b.dataset.m) { const d = b.dataset.m.split(','); return activer(+d[(d.indexOf('' + actif) + 1) % d.length]); } // deux définitions : un second appui montre l'autre
   const i = +b.dataset.i, mots = F.map((m, k) => k).filter(k => F[k].cases.indexOf(i) >= 0);
   // second appui sur la même case : on change de sens
   let k = mots.indexOf(actif) >= 0 ? actif : mots[0];
@@ -427,6 +481,7 @@ $('defAvant').onclick = () => avancer(-1);
 $('defApres').onclick = () => avancer(1);
 function taper(l) {
   ecrire(curseur, l); avis = '';
+  lis(l);
   const c = F[actif].cases, p = c.indexOf(curseur);
   if (p < c.length - 1) curseur = c[p + 1];
   finFleche(); garder(); dessinerFleche();
@@ -467,7 +522,7 @@ document.addEventListener('keydown', e => {
 
 /* ---------- Memory ---------- */
 // memo.mem = { niv, cartes: [numéros d'images], ok: [1 si trouvée], coups }
-const PLATEAUX = [[4, 3], [4, 4], [5, 4]]; // colonnes x lignes
+const PLATEAUX = [[3, 2], [4, 3], [4, 4]]; // colonnes x lignes
 let vues = [], montre = 0, finMem;
 const image = n => `<svg viewBox="0 0 100 100" aria-hidden="true">${IMAGES[n][1]}</svg>`;
 function nouveauMemory() {
@@ -479,7 +534,7 @@ function nouveauMemory() {
   garder(); ouvrirMemory();
 }
 function ouvrirMemory() {
-  if (!memo.mem || memo.mem.cartes.every((c, i) => memo.mem.ok[i])) return nouveauMemory();
+  if (!memo.mem || memo.mem.cartes.length !== PLATEAUX[memo.mem.niv][0] * PLATEAUX[memo.mem.niv][1] || memo.mem.cartes.every((c, i) => memo.mem.ok[i])) return nouveauMemory();
   clearTimeout(montre); clearTimeout(finMem); montre = 0; vues = [];
   $('cartes').innerHTML = memo.mem.cartes.map((c, i) => `<button data-i="${i}"></button>`).join('');
   for (const b of $('nivMemory').children) b.setAttribute('aria-pressed', +b.dataset.n === memo.mem.niv);
@@ -492,13 +547,13 @@ function dessinerMemory(texte) {
     const i = +b.dataset.i, vue = montre || m.ok[i] || vues.indexOf(i) >= 0;
     const c = (vue ? 'vue' : 'dos') + (m.ok[i] ? ' paire' : '');
     if (b.className !== c) {
-      b.innerHTML = vue ? image(m.cartes[i]) : '<span class="vichy"></span>';
+      b.innerHTML = vue ? image(m.cartes[i]) : i + 1;
       b.className = c;
     }
     b.setAttribute('aria-label', `Carte ${i + 1} : ${vue ? IMAGES[m.cartes[i]][0] : 'cachée'}`);
   }
   $('msgMemory').textContent = texte;
-  $('pairesMemory').textContent = `Paires trouvées : ${m.ok.filter(x => x).length / 2} sur ${m.cartes.length / 2}`;
+  lis(texte);
 }
 $('cartes').onclick = e => {
   const b = e.target.closest('button'), m = memo.mem;
@@ -511,17 +566,18 @@ $('cartes').onclick = e => {
   const nom = IMAGES[m.cartes[i]][0];
   if (vues.length === 1) return dessinerMemory(nom + ' : où est l\'autre\u00a0?');
   m.coups++;
-  if (m.cartes[vues[0]] !== m.cartes[i]) { garder(); return dessinerMemory('Pas pareil. Retenez-les, puis touchez une carte'); }
+  if (m.cartes[vues[0]] !== m.cartes[i]) { garder(); return dessinerMemory(nom + '. Pas pareil, continuez'); }
   m.ok[vues[0]] = m.ok[i] = 1;
   vues = [];
   garder();
-  dessinerMemory('Bravo, une paire !');
+  dessinerMemory(nom + '. Bravo, une paire !');
   if (m.cartes.every((c, k) => m.ok[k])) finMem = setTimeout(() => {
     if (!$('memory').hidden) boite('Bravo !', `Vous avez trouvé les ${m.cartes.length / 2} paires en ${m.coups} coups.`, 'Rejouer', nouveauMemory, 'Accueil', () => aller('accueil'));
   }, 1200);
 };
 $('nivMemory').onclick = e => { const b = e.target.closest('button'); if (b && +b.dataset.n !== memo.mem.niv) { memo.mem.niv = +b.dataset.n; nouveauMemory(); } };
 $('nouveauMemory').onclick = nouveauMemory;
+$('msgMemory').onclick = () => lis($('msgMemory').textContent);
 $('montrer').onclick = () => {
   if (montre) return;
   vues = [];
@@ -533,9 +589,10 @@ function taillerMemory(L, H) {
   v.className = large ? 'jeu large' : 'jeu';
   const [C, R] = PLATEAUX[memo.mem.niv];
   const haut = large ? H - tete - 28 : Math.max(300, H - tete - v.querySelector('aside').offsetHeight - 42);
-  const c = Math.floor(Math.min(haut / R, (large ? L - 290 : L - 20) / C, 230));
+  const c = Math.floor(Math.min(haut / R, (large ? L - 330 : L - 16) / C, 380));
   v.querySelector('.cadre').style.width = c * C + 'px';
   $('cartes').style.height = c * R + 'px';
+  $('cartes').style.fontSize = c * .5 + 'px';
   for (const b of $('cartes').children) {
     const i = +b.dataset.i;
     b.style.width = b.style.height = c - 10 + 'px';
@@ -547,6 +604,7 @@ function taillerMemory(L, H) {
 /* ---------- Démarrage ---------- */
 const demarrer = () => {
   try { Object.assign(memo, JSON.parse(localStorage.getItem(CLE)) || {}); } catch (e) {}
+  reglages();
   addEventListener('hashchange', montrer);
   addEventListener('resize', tailler);
   addEventListener('load', tailler);
