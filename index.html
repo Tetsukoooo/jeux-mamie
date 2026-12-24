@@ -5,7 +5,7 @@
 <title>Les jeux de Mamie</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Playwrite+FR+Moderne:wght@400&display=swap" rel="stylesheet">
-<meta name="description" content="Mots mêlés et jeu de dames en gros caractères, pour tablette.">
+<meta name="description" content="Mots mêlés, mots fléchés et jeu de dames en gros caractères, pour tablette.">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mes jeux">
@@ -25,6 +25,7 @@
       <g id="carnet" font-family="Atkinson Hyperlegible,Verdana,sans-serif" font-weight="700" font-size="36" text-anchor="middle" fill="#1b1718"></g>
       <g transform="translate(368 96) rotate(38)"><path d="M6 6h30v150l-15 36-15-36z" fill="#7a5a00" opacity=".25"/><path d="M0 0h30v150H0z" fill="#f4b81c"/><path d="M20 0h10v150H20z" fill="#cf8f05"/><path d="M0-22q15-12 30 0V0H0z" fill="#e8707f"/><path d="M0-4h30v12H0z" fill="#b9bec4"/><path d="M0 150h30l-15 36z" fill="#f3d9ae"/><path d="M10 174h10l-5 12z" fill="#1b1718"/></g>
     </svg></span>Mots mêlés</button>
+    <button id="versFleches"><span><svg viewBox="0 0 400 300" aria-hidden="true"><rect x="56" y="28" width="300" height="260" fill="#d7c9cb"/><g id="miniFleches" font-family="Atkinson Hyperlegible,Verdana,sans-serif" font-weight="700" font-size="42" text-anchor="middle" fill="#1b1718"></g></svg></span>Mots fléchés</button>
     <button id="versDames"><span><svg viewBox="0 0 400 300" aria-hidden="true">
       <rect x="50" y="8" width="300" height="288" rx="14" fill="#5a2f17"/><rect x="50" y="8" width="300" height="280" rx="14" fill="#7a4424"/><g id="miniDamier"></g>
     </svg></span>Jeu de dames</button>
@@ -49,6 +50,29 @@
       <p class="message" id="msgMots" role="status"></p>
       <ul id="mots"></ul>
       <div class="boutons"><button id="indice">Aidez-moi</button><button id="autre">Autre grille</button></div>
+    </aside>
+  </main>
+</section>
+
+<section id="flechesListe" hidden>
+  <header class="vichy"><button data-va="accueil">Accueil</button><h2>Mots fléchés</h2></header>
+  <main>
+    <button class="plein" id="reprendre"></button>
+    <p class="aide">Touchez une définition pour la voir en très grand, puis tapez les lettres.</p>
+    <p class="aide"><b>Choisir une autre grille :</b></p>
+    <div id="numeros"></div>
+    <p class="source">Vocabulaire choisi à partir du dictionnaire de <a href="https://www.lapetitecase.fr">La Petite Case</a> (licence CC BY 4.0), définitions réécrites.</p>
+  </main>
+</section>
+
+<section id="flecheVue" class="jeu" hidden>
+  <header class="vichy"><button data-va="fleches">Retour</button><h2 id="titreFleche"></h2></header>
+  <main>
+    <div class="cadre"><div id="tableau"></div></div>
+    <aside>
+      <div id="bandeau"><button id="defAvant" aria-label="Définition précédente">◀</button><p id="defGrande" role="status"></p><button id="defApres" aria-label="Définition suivante">▶</button></div>
+      <div id="clavier"></div>
+      <div class="boutons"><button id="verifier">Vérifier</button><button id="uneLettre">Donner une lettre</button></div>
     </aside>
   </main>
 </section>
@@ -81,6 +105,7 @@
 </div></div>
 
 <script src="mots.js"></script>
+<script src="grilles.js"></script>
 <script src="jeux.js"></script>
 </body>
 </html>

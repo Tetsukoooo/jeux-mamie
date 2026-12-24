@@ -1,8 +1,8 @@
 // Hors connexion : on prend la version en ligne si possible, sinon la dernière copie gardée.
-var CACHE = 'jeux-1';
+var CACHE = 'jeux-2';
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
-    return c.addAll(['./', 'style.css', 'mots.js', 'jeux.js', 'icone.png', 'manifest.json']);
+    return c.addAll(['./', 'style.css', 'mots.js', 'grilles.js', 'jeux.js', 'icone.png', 'manifest.json']);
   }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });

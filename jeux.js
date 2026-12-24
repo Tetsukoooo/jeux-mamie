@@ -436,10 +436,10 @@ function choisirCoup(b, camp, niveau) {
     }
     catch (e) { } };
     /* ---------- Navigation ---------- */
-    var VUES_1 = { accueil: 'accueil', themes: 'themes', grille: 'grilleVue', dames: 'dames' };
+    var VUES_1 = { accueil: 'accueil', themes: 'themes', grille: 'grilleVue', dames: 'dames', fleches: 'flechesListe', fleche: 'flecheVue' };
     function montrer() {
         var v = location.hash.slice(1);
-        if (!VUES_1[v] || (v === 'grille' && !memo_1.trouves))
+        if (!VUES_1[v] || (v === 'grille' && !memo_1.trouves) || (v === 'fleche' && !memo_1.fl))
             v = 'accueil';
         for (var k in VUES_1)
             $_1(VUES_1[k]).hidden = k !== v;
@@ -449,6 +449,10 @@ function choisirCoup(b, camp, niveau) {
             dessinerThemes();
         if (v === 'grille')
             ouvrirGrille();
+        if (v === 'fleches')
+            listeFleches();
+        if (v === 'fleche')
+            ouvrirFleche();
         if (v === 'dames')
             entrerDames();
         else
@@ -459,6 +463,8 @@ function choisirCoup(b, camp, niveau) {
     function tailler() {
         var e_12, _a;
         var L = document.documentElement.clientWidth, H = window.innerHeight;
+        if (!$_1('flecheVue').hidden)
+            taillerFleche(L, H);
         try {
             for (var _b = __values(['grilleVue', 'dames']), _c = _b.next(); !_c.done; _c = _b.next()) {
                 var id = _c.value;
@@ -508,6 +514,7 @@ function choisirCoup(b, camp, niveau) {
         finally { if (e_1) throw e_1.error; }
     }
     $_1('versMots').onclick = function () { return aller_1('themes'); };
+    $_1('versFleches').onclick = function () { return aller_1('fleches'); };
     $_1('versDames').onclick = function () { return aller_1('dames'); };
     function boite(titre, texte, oui, faire, non, sinon) {
         $_1('bravoTitre').textContent = titre;
@@ -534,6 +541,14 @@ function choisirCoup(b, camp, niveau) {
             }
         }
     $_1('miniDamier').innerHTML = mini;
+    var FX = function (c, l) { return "x=\"".concat(50 + c * 75, "\" y=\"").concat(20 + l * 65, "\""); };
+    var mf_1 = '';
+    for (var l = 0; l < 4; l++)
+        for (var c = 0; c < 4; c++)
+            mf_1 += "<rect ".concat(FX(c, l), " width=\"75\" height=\"65\" fill=\"").concat(['00', '02', '20', '22'].indexOf('' + l + c) >= 0 ? '#ffe169' : '#fff', "\" stroke=\"#1b1718\" stroke-width=\"3\"/>");
+    [['A', 1, 0], ['T', 3, 0], ['M', 0, 1], ['I', 1, 1], ['E', 2, 1], ['L', 3, 1], ['L', 1, 2], ['E', 3, 2], ['R', 0, 3], ['E', 1, 3], ['V', 2, 3], ['E', 3, 3]].forEach(function (x) { mf_1 += "<text x=\"".concat(90 + x[1] * 75, "\" y=\"").concat(67 + x[2] * 65, "\">").concat(x[0], "</text>"); });
+    [[0, 0], [2, 0], [0, 2], [2, 2]].forEach(function (x) { var a = 50 + x[0] * 75, b = 20 + x[1] * 65; mf_1 += "<path d=\"M".concat(a + 12, " ").concat(b + 20, "h46M").concat(a + 12, " ").concat(b + 32, "h34\" stroke=\"#7a6a3a\" stroke-width=\"5\"/><path d=\"M").concat(a + 75, " ").concat(b + 22, "l13 9-13 9zM").concat(a + 28, " ").concat(b + 65, "l9 13 9-13z\" fill=\"#b3122b\"/>"); });
+    $_1('miniFleches').innerHTML = mf_1;
     /* ---------- Choix du thème ---------- */
     var EXPLIQUE_1 = ['Les mots se lisent vers la droite ou vers le bas.', 'Il y a aussi des mots en diagonale.', 'Les mots vont dans tous les sens, même à l\'envers.'];
     function dessinerThemes() {
@@ -958,6 +973,226 @@ function choisirCoup(b, camp, niveau) {
         boite('Recommencer ?', 'La partie en cours sera effacée.', 'Oui, recommencer', recommencer, 'Non, continuer'); };
     $_1('regles').onclick = function () { return $_1('dRegles').hidden = false; };
     $_1('fermeRegles').onclick = function () { return $_1('dRegles').hidden = true; };
+    /* ---------- Mots fléchés ---------- */
+    // Une grille = 8 colonnes x 7 lignes. Chaque entrée : case de la définition | sens | MOT | définition.
+    // Sens : h à droite, v en bas, H en dessous puis vers la droite, V à droite puis vers le bas.
+    var LF_1 = 8, HF_1 = 7, GF_1 = GRILLES.map(function (g) { return g.map(function (e) {
+        var _a = __read(e.split('|'), 4), c = _a[0], t = _a[1], mot = _a[2], def = _a[3], a = +c, sort = t === 'h' || t === 'V', pas = t === 'h' || t === 'H' ? 1 : LF_1;
+        var debut = sort ? a + 1 : a + LF_1;
+        return { c: a, sort: sort, coude: t === 'H' || t === 'V', pas: pas, mot: mot, def: def, cases: __spreadArray([], __read(mot), false).map(function (x, i) { return debut + i * pas; }) };
+    }); });
+    var nf_1 = 0, F_1, actif_1 = 0, curseur_1 = 0, fautes_1 = [], avis_1 = '', minF_1;
+    var lettresF_1 = function () { var f = memo_1.fl; if (!f.g[nf_1])
+        f.g[nf_1] = Array(LF_1 * HF_1 + 1).join(' '); return f.g[nf_1]; };
+    function ecrire(i, l) { var s = lettresF_1(); memo_1.fl.g[nf_1] = s.slice(0, i) + l + s.slice(i + 1); fautes_1 = fautes_1.filter(function (x) { return x !== i; }); }
+    function preparerF() { if (!memo_1.fl)
+        memo_1.fl = { n: 0, g: {}, ok: {} }; }
+    function listeFleches() {
+        preparerF();
+        var f = memo_1.fl;
+        $_1('reprendre').textContent = (f.g[f.n] ? 'Continuer la grille ' : 'Commencer la grille ') + (f.n + 1);
+        $_1('numeros').innerHTML = GF_1.map(function (g, i) { return "<button data-g=\"".concat(i, "\" class=\"").concat(f.ok[i] ? 'fini' : f.g[i] && f.g[i].trim() ? 'encours' : '', "\" aria-label=\"Grille ").concat(i + 1).concat(f.ok[i] ? ', terminée' : '', "\">").concat(i + 1).concat(f.ok[i] ? ' ✓' : '', "</button>"); }).join('');
+    }
+    function choisirGrille(n) { memo_1.fl.n = n; garder_1(); aller_1('fleche'); }
+    $_1('numeros').onclick = function (e) { var b = e.target.closest('button'); if (b)
+        choisirGrille(+b.dataset.g); };
+    $_1('reprendre').onclick = function () { return choisirGrille(memo_1.fl.n); };
+    function ouvrirFleche() {
+        nf_1 = memo_1.fl.n;
+        F_1 = GF_1[nf_1];
+        fautes_1 = [];
+        avis_1 = '';
+        if (memo_1.fl.ok[nf_1]) {
+            delete memo_1.fl.ok[nf_1];
+            delete memo_1.fl.g[nf_1];
+        } // une grille finie se rejoue à neuf
+        $_1('titreFleche').textContent = 'Grille ' + (nf_1 + 1);
+        var parCase = {};
+        F_1.forEach(function (m, i) { return (parCase[m.c] = parCase[m.c] || []).push(i); });
+        var h = '';
+        for (var i = 0; i < LF_1 * HF_1; i++) {
+            var pos = "left:".concat(i % LF_1 * 12.5, "%;top:").concat(Math.floor(i / LF_1) * 100 / HF_1, "%");
+            var d = parCase[i];
+            if (d) {
+                d.sort(function (a, b) { return F_1[b].sort - F_1[a].sort; });
+                h += "<div class=\"def".concat(d.length > 1 ? ' deux' : '', "\" style=\"").concat(pos, "\">") + d.map(function (k) { return "<button data-m=\"".concat(k, "\"><span lang=\"fr\">").concat(F_1[k].def, "</span></button>"); }).join('') + '</div>';
+            }
+            else
+                h += "<button class=\"lettre\" data-i=\"".concat(i, "\" style=\"").concat(pos, "\"><b></b></button>");
+        }
+        $_1('tableau').innerHTML = h;
+        var _loop_3 = function (c) {
+            parCase[c].forEach(function (k, rang) {
+                var m = F_1[k], memeCote = parCase[c].length > 1 && F_1[parCase[c][0]].sort === F_1[parCase[c][1]].sort;
+                var s = document.createElement('i');
+                var p = parCase[c].length > 1 && (m.sort || memeCote) ? (rang ? 75 : 25) : 50;
+                s.className = m.sort ? 'gauche' : 'haut';
+                s.style[m.sort ? 'top' : 'left'] = p + '%';
+                s.innerHTML = '<svg viewBox="0 0 20 20"><path d="' + (m.coude ? (m.sort ? 'M0 6H10V11' : 'M6 0V10H11') : (m.sort ? 'M0 10H9' : 'M10 0V9')) + '" fill="none" stroke="currentColor" stroke-width="3"/><path d="' +
+                    (m.coude ? (m.sort ? 'M4 10H16L10 19Z' : 'M10 4V16L19 10Z') : (m.sort ? 'M8 4V16L18 10Z' : 'M4 8H16L10 18Z')) + '" fill="currentColor"/></svg>';
+                $_1('tableau').querySelector("[data-i=\"".concat(m.cases[0], "\"]")).appendChild(s);
+            });
+        };
+        // Petites flèches, dessinées à l'entrée de chaque mot
+        for (var c in parCase) {
+            _loop_3(c);
+        }
+        var libre = F_1.findIndex(function (m) { return !plein_1(m); });
+        activer(libre < 0 ? 0 : libre);
+    }
+    var plein_1 = function (m) { return m.cases.every(function (i) { return lettresF_1()[i] !== ' '; }); };
+    function activer(k, i) {
+        actif_1 = k;
+        avis_1 = '';
+        var m = F_1[k], vide = m.cases.filter(function (x) { return lettresF_1()[x] === ' '; })[0];
+        curseur_1 = i !== undefined ? i : vide !== undefined ? vide : m.cases[0];
+        dessinerFleche();
+    }
+    function dessinerFleche() {
+        var e_17, _a, e_18, _b;
+        var m = F_1[actif_1], s = lettresF_1();
+        try {
+            for (var _c = __values($_1('tableau').querySelectorAll('.lettre')), _d = _c.next(); !_d.done; _d = _c.next()) {
+                var b = _d.value;
+                var i = +b.dataset.i;
+                b.firstChild.textContent = s[i];
+                b.className = 'lettre' + (i === curseur_1 ? ' ici' : m.cases.indexOf(i) >= 0 ? ' mot' : '') + (fautes_1.indexOf(i) >= 0 ? ' faute' : '');
+                b.setAttribute('aria-label', "ligne ".concat(Math.floor(i / LF_1) + 1, ", colonne ").concat(i % LF_1 + 1, ", ").concat(s[i] === ' ' ? 'vide' : s[i]));
+            }
+        }
+        catch (e_17_1) { e_17 = { error: e_17_1 }; }
+        finally {
+            try {
+                if (_d && !_d.done && (_a = _c.return)) _a.call(_c);
+            }
+            finally { if (e_17) throw e_17.error; }
+        }
+        try {
+            for (var _e = __values($_1('tableau').querySelectorAll('[data-m]')), _f = _e.next(); !_f.done; _f = _e.next()) {
+                var b = _f.value;
+                b.className = +b.dataset.m === actif_1 ? 'actif' : '';
+            }
+        }
+        catch (e_18_1) { e_18 = { error: e_18_1 }; }
+        finally {
+            try {
+                if (_f && !_f.done && (_b = _e.return)) _b.call(_e);
+            }
+            finally { if (e_18) throw e_18.error; }
+        }
+        $_1('defGrande').innerHTML = avis_1 || "".concat(m.def, " <small>").concat(m.mot.length, " lettres</small>");
+    }
+    function annoncer(t) { avis_1 = t; dessinerFleche(); clearTimeout(minF_1); minF_1 = setTimeout(function () { avis_1 = ''; if (F_1)
+        dessinerFleche(); }, 3500); }
+    // Taille des cases, puis plus gros texte possible dans chaque définition
+    function taillerFleche(L, H) {
+        var e_19, _a;
+        var v = $_1('flecheVue'), large = L >= 820 && L > H, tete = v.querySelector('header').offsetHeight;
+        v.className = large ? 'jeu large' : 'jeu';
+        var haut = large ? H - tete - 30 : Math.max(290, H - tete - v.querySelector('aside').offsetHeight - 44);
+        var c = Math.floor(Math.min(haut / HF_1, (large ? L - 390 : L - 20) / LF_1));
+        var cadre = v.querySelector('.cadre');
+        cadre.style.width = c * LF_1 + 4 + 'px';
+        $_1('tableau').style.height = c * HF_1 + 'px';
+        $_1('tableau').style.fontSize = c * .6 + 'px';
+        try {
+            for (var _b = __values($_1('tableau').querySelectorAll('[data-m]')), _c = _b.next(); !_c.done; _c = _b.next()) {
+                var b = _c.value;
+                var t = b.firstChild;
+                var p = Math.min(22, Math.round(c * .24));
+                do
+                    t.style.fontSize = p + 'px';
+                while ((t.offsetHeight > b.clientHeight - 1 || t.scrollWidth > t.clientWidth) && --p > 8);
+            }
+        }
+        catch (e_19_1) { e_19 = { error: e_19_1 }; }
+        finally {
+            try {
+                if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
+            }
+            finally { if (e_19) throw e_19.error; }
+        }
+    }
+    $_1('tableau').onclick = function (e) {
+        var b = e.target.closest('button');
+        if (!b)
+            return;
+        if (b.dataset.m)
+            return activer(+b.dataset.m);
+        var i = +b.dataset.i, mots = F_1.map(function (m, k) { return k; }).filter(function (k) { return F_1[k].cases.indexOf(i) >= 0; });
+        // second appui sur la même case : on change de sens
+        var k = mots.indexOf(actif_1) >= 0 ? actif_1 : mots[0];
+        if (i === curseur_1 && mots.length > 1)
+            k = mots[(mots.indexOf(actif_1) + 1) % mots.length];
+        activer(k, i);
+    };
+    function avancer(d) {
+        var k = actif_1;
+        for (var n = 0; n < F_1.length; n++) {
+            k = (k + d + F_1.length) % F_1.length;
+            if (!plein_1(F_1[k]))
+                return activer(k);
+        }
+        activer((actif_1 + d + F_1.length) % F_1.length);
+    }
+    $_1('defAvant').onclick = function () { return avancer(-1); };
+    $_1('defApres').onclick = function () { return avancer(1); };
+    function taper(l) {
+        ecrire(curseur_1, l);
+        avis_1 = '';
+        var c = F_1[actif_1].cases, p = c.indexOf(curseur_1);
+        if (p < c.length - 1)
+            curseur_1 = c[p + 1];
+        finFleche();
+        garder_1();
+        dessinerFleche();
+    }
+    function effacer() {
+        var c = F_1[actif_1].cases, p = c.indexOf(curseur_1);
+        avis_1 = '';
+        if (lettresF_1()[curseur_1] === ' ' && p > 0)
+            curseur_1 = c[p - 1];
+        ecrire(curseur_1, ' ');
+        garder_1();
+        dessinerFleche();
+    }
+    function erreursF() {
+        var s = lettresF_1(), r = [];
+        F_1.forEach(function (m) { return m.cases.forEach(function (i, k) { if (s[i] !== m.mot[k] && r.indexOf(i) < 0)
+            r.push(i); }); });
+        return r;
+    }
+    function finFleche() {
+        var e = erreursF();
+        if (!e.length && !memo_1.fl.ok[nf_1]) {
+            memo_1.fl.ok[nf_1] = 1;
+            var suite = GF_1.findIndex(function (g, i) { return i > nf_1 && !memo_1.fl.ok[i]; }), n_1 = suite < 0 ? (nf_1 + 1) % GF_1.length : suite, ici_1 = nf_1;
+            memo_1.fl.n = n_1;
+            setTimeout(function () { if (!$_1('flecheVue').hidden && nf_1 === ici_1)
+                boite('Bravo !', 'La grille est juste, sans aucune erreur.', 'Grille suivante', function () { return choisirGrille(n_1); }, 'Choisir une grille', function () { return aller_1('fleches'); }); }, 700);
+        }
+        else if (e.length && lettresF_1().split('').filter(function (x) { return x !== ' '; }).length === LF_1 * HF_1 - $_1('tableau').querySelectorAll('.def').length)
+            annoncer('Presque ! Touchez « Vérifier » pour voir les erreurs');
+    }
+    $_1('verifier').onclick = function () {
+        var s = lettresF_1();
+        fautes_1 = erreursF().filter(function (i) { return s[i] !== ' '; });
+        annoncer(fautes_1.length ? (fautes_1.length > 1 ? fautes_1.length + ' lettres à revoir, en rouge' : 'Une lettre à revoir, en rouge') : 'Tout est juste pour l\'instant');
+    };
+    $_1('uneLettre').onclick = function () { var m = F_1[actif_1]; taper(m.mot[m.cases.indexOf(curseur_1)]); };
+    $_1('clavier').innerHTML = __spreadArray([], __read('ABCDEFGHIJKLMNOPQRSTUVWXYZ'), false).map(function (l) { return "<button data-l=\"".concat(l, "\">").concat(l, "</button>"); }).join('') + '<button data-l="" class="long">Effacer</button>';
+    $_1('clavier').onclick = function (e) { var b = e.target.closest('button'); if (b)
+        b.dataset.l ? taper(b.dataset.l) : effacer(); };
+    document.addEventListener('keydown', function (e) {
+        if ($_1('flecheVue').hidden || !$_1('bravo').hidden || e.ctrlKey || e.metaKey || e.altKey)
+            return;
+        if (/^[a-z]$/i.test(e.key))
+            taper(e.key.toUpperCase());
+        else if (e.key === 'Backspace') {
+            e.preventDefault();
+            effacer();
+        }
+    });
     /* ---------- Démarrage ---------- */
     var demarrer = function () {
         try {

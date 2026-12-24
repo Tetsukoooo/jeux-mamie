@@ -18,7 +18,7 @@ button:disabled{border-color:#bbb;color:#6b6566;cursor:default}
 #accueil{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 3vw}
 #accueil h1{font-family:"Playwrite FR Moderne","Bradley Hand","Segoe Script",cursive;font-weight:400;font-size:46px;color:var(--fonce);background:#fff;padding:.45em 1em;margin-bottom:34px;border-radius:14px;box-shadow:0 8px 0 rgba(90,5,20,.28);text-align:center}
 .choix{display:flex;justify-content:center;width:100%;max-width:1060px}
-.choix button{flex:1 1 0%;min-width:0;margin:0 14px;border:0;border-radius:22px;padding:20px;box-shadow:0 12px 0 rgba(90,5,20,.32);font-size:38px}
+.choix button{flex:1 1 0%;min-width:0;margin:0 10px;border:0;border-radius:22px;padding:18px 8px;box-shadow:0 12px 0 rgba(90,5,20,.32);font-size:31px}
 .choix span{display:block;position:relative;padding-top:75%;margin-bottom:12px}
 .choix svg{position:absolute;top:0;left:0;width:100%;height:100%}
 
@@ -62,6 +62,48 @@ header h2{flex:1 1 0%;min-width:0;margin-left:16px;font-size:32px;background:#ff
 #mots .ok{text-decoration:line-through;font-weight:400;color:#5b5455}
 #mots .ok::after{content:" ✓";display:inline-block;color:#0c6b35;font-weight:700}
 
+/* Mots fléchés */
+#flechesListe main{max-width:1000px;margin:auto;padding:24px 18px 50px}
+#reprendre{width:100%;font-size:30px;min-height:90px}
+#numeros{display:flex;flex-wrap:wrap;margin:0 -5px}
+#numeros button{width:calc(16.66% - 10.1px);margin:5px;padding:4px;min-height:70px;font-size:26px;border-color:var(--trait)}
+#numeros .fini{background:#e2f3e6;border-color:#0c6b35;color:#0c6b35}
+#numeros .encours{background:var(--jaune);border-color:#a87b00}
+.source{font-size:16px;color:#5b5455;margin-top:30px}
+#flecheVue main{padding:12px 8px}
+#flecheVue .cadre{border:2px solid var(--encre);margin-bottom:10px}
+#flecheVue.large .cadre{margin:0}
+#tableau{position:relative;background:#fff}
+#tableau button{min-height:0;border-radius:0;border:0;padding:0}
+#tableau .lettre,#tableau .def{position:absolute;width:12.5%;height:14.2858%;border:1px solid #6d6365}
+#tableau .lettre{background:#fff;font-size:inherit;line-height:1}
+#tableau .lettre b{display:block}
+#tableau .mot{background:#cfe6ff}
+#tableau .ici{background:#ffd21f}
+#tableau .faute{color:#d00020;text-decoration:underline}
+#tableau .def button{display:block;position:relative;width:100%;height:100%;background:#fdeef0;overflow:hidden;line-height:1.08;font-weight:700}
+#tableau .deux button{height:50%}
+#tableau .deux button+button{border-top:1px solid #6d6365}
+#tableau .def .actif{background:var(--jaune)}
+#tableau .def span{position:absolute;left:2px;right:2px;top:50%;-webkit-transform:translateY(-50%);transform:translateY(-50%);-webkit-hyphens:auto;hyphens:auto}
+#tableau i{position:absolute;width:22%;height:22%;color:var(--rouge);pointer-events:none}
+#tableau i svg{display:block;width:100%;height:100%}
+#tableau .gauche{left:0;margin-top:-11%}
+#tableau .haut{top:0;margin-left:-11%}
+#bandeau{display:flex;align-items:center;margin-bottom:8px}
+#bandeau button{flex:none;width:64px;padding:0;font-size:28px}
+#defGrande{flex:1 1 0%;min-width:0;height:80px;margin:0 8px;padding:0 8px;display:flex;flex-direction:column;justify-content:center;background:var(--jaune);border-radius:14px;font-size:27px;font-weight:700;line-height:1.12;text-align:center}
+#defGrande small{display:block;font-size:18px;font-weight:400}
+#clavier{display:flex;flex-wrap:wrap;margin:0 -3px 4px}
+#clavier button{width:calc(10% - 6.1px);margin:3px;padding:0;min-height:58px;font-size:30px;border-width:2px;border-color:var(--bleu)}
+#clavier .long{width:calc(40% - 6.1px);font-size:24px}
+#flecheVue .boutons button{min-height:58px}
+.large #clavier button{width:calc(16.66% - 6.1px);min-height:62px}
+.large #clavier .long{width:calc(66.6% - 6.1px)}
+#flecheVue.large aside{margin-left:14px}
+.large #defGrande{height:118px;font-size:25px}
+.large #bandeau button{width:50px}
+
 /* Damier */
 #bois{background:#5a2f17;border-radius:18px;padding:10px;box-shadow:inset 0 3px 0 #86502c}
 #damier{position:relative;background:#f6e2b8}
@@ -86,5 +128,5 @@ header h2{flex:1 1 0%;min-width:0;margin-left:16px;font-size:32px;background:#ff
 .boite button{display:block;width:100%;margin-top:14px}
 #bravo{text-align:center}
 @media(min-width:1000px){.liste button{width:calc(25% - 12.1px)}}
-@media(max-width:700px){#accueil h1{font-size:30px}.choix{display:block;max-width:340px}.choix button{display:block;width:100%;margin:0 0 30px;font-size:28px}body{font-size:20px}header button{padding:8px 12px}header h2{font-size:24px;margin-left:10px}.liste button{width:calc(50% - 12px);font-size:21px}#mots{font-size:20px}.boutons button{font-size:19px}.niveaux button{font-size:18px}}
+@media(max-width:700px){#numeros button{width:calc(25% - 10px)}#clavier button{font-size:22px;min-height:46px;margin:2px;width:calc(10% - 4.1px)}#clavier .long{width:calc(40% - 4.1px)}#defGrande{font-size:20px}#bandeau button{width:46px}#accueil h1{font-size:30px}.choix{display:block;max-width:340px}.choix button{display:block;width:100%;margin:0 0 30px;font-size:28px}body{font-size:20px}header button{padding:8px 12px}header h2{font-size:24px;margin-left:10px}.liste button{width:calc(50% - 12px);font-size:21px}#mots{font-size:20px}.boutons button{font-size:19px}.niveaux button{font-size:18px}}
 @media(prefers-reduced-motion:reduce){.pion{transition:none}#cases .indice{-webkit-animation:none;animation:none}}
