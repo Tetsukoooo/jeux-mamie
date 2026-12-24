@@ -6,21 +6,24 @@ let memo = { niveau: 0, finies: {}, rang: {}, trouves: null, dames: null };
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(memo)); } catch (e) {} };
 
 /* ---------- Navigation ---------- */
-const VUES = { accueil: 'accueil', themes: 'themes', grille: 'grilleVue', dames: 'dames' };
+const VUES = { accueil: 'accueil', themes: 'themes', grille: 'grilleVue', dames: 'dames', fleches: 'flechesListe', fleche: 'flecheVue' };
 function montrer() {
   let v = location.hash.slice(1);
-  if (!VUES[v] || (v === 'grille' && !memo.trouves)) v = 'accueil';
+  if (!VUES[v] || (v === 'grille' && !memo.trouves) || (v === 'fleche' && !memo.fl)) v = 'accueil';
   for (const k in VUES) $(VUES[k]).hidden = k !== v;
   $('bravo').hidden = $('dRegles').hidden = true;
   scrollTo(0, 0);
   if (v === 'themes') dessinerThemes();
   if (v === 'grille') ouvrirGrille();
+  if (v === 'fleches') listeFleches();
+  if (v === 'fleche') ouvrirFleche();
   if (v === 'dames') entrerDames(); else jeton++;
   tailler();
 }
 // Donne au plateau la plus grande taille possible sans avoir à faire défiler la page.
 function tailler() {
   const L = document.documentElement.clientWidth, H = window.innerHeight;
+  if (!$('flecheVue').hidden) taillerFleche(L, H);
   for (const id of ['grilleVue', 'dames']) {
     const v = $(id);
     if (v.hidden) continue;
@@ -40,6 +43,7 @@ function tailler() {
 const aller = v => { if (location.hash === '#' + v) montrer(); else location.hash = v; };
 for (const b of document.querySelectorAll('[data-va]')) b.onclick = () => aller(b.dataset.va);
 $('versMots').onclick = () => aller('themes');
+$('versFleches').onclick = () => aller('fleches');
 $('versDames').onclick = () => aller('dames');
 
 function boite(titre, texte, oui, faire, non, sinon) {
@@ -62,6 +66,12 @@ for (let l = 0; l < 5; l++) for (let c = 0; c < 5; c++) {
     mini += `<circle cx="${x + 26}" cy="${y + 30}" r="20" fill="${a}"/><circle cx="${x + 26}" cy="${y + 25}" r="20" fill="${b}"/><circle cx="${x + 26}" cy="${y + 25}" r="12" fill="none" stroke="${d}" stroke-width="3"/>`; }
 }
 $('miniDamier').innerHTML = mini;
+const FX = (c, l) => `x="${50 + c * 75}" y="${20 + l * 65}"`;
+let mf = '';
+for (let l = 0; l < 4; l++) for (let c = 0; c < 4; c++) mf += `<rect ${FX(c, l)} width="75" height="65" fill="${['00', '02', '20', '22'].indexOf('' + l + c) >= 0 ? '#ffe169' : '#fff'}" stroke="#1b1718" stroke-width="3"/>`;
+[['A', 1, 0], ['T', 3, 0], ['M', 0, 1], ['I', 1, 1], ['E', 2, 1], ['L', 3, 1], ['L', 1, 2], ['E', 3, 2], ['R', 0, 3], ['E', 1, 3], ['V', 2, 3], ['E', 3, 3]].forEach(x => { mf += `<text x="${90 + x[1] * 75}" y="${67 + x[2] * 65}">${x[0]}</text>`; });
+[[0, 0], [2, 0], [0, 2], [2, 2]].forEach(x => { const a = 50 + x[0] * 75, b = 20 + x[1] * 65; mf += `<path d="M${a + 12} ${b + 20}h46M${a + 12} ${b + 32}h34" stroke="#7a6a3a" stroke-width="5"/><path d="M${a + 75} ${b + 22}l13 9-13 9zM${a + 28} ${b + 65}l9 13 9-13z" fill="#b3122b"/>`; });
+$('miniFleches').innerHTML = mf;
 
 /* ---------- Choix du thème ---------- */
 const EXPLIQUE = ['Les mots se lisent vers la droite ou vers le bas.', 'Il y a aussi des mots en diagonale.', 'Les mots vont dans tous les sens, même à l\'envers.'];
@@ -306,6 +316,149 @@ $('adeux').onclick = () => { jeton++; D.adeux = !D.adeux; tour(); tailler(); };
 $('nouvelle').onclick = () => { if (!D.passe.length || D.fin) recommencer(); else boite('Recommencer ?', 'La partie en cours sera effacée.', 'Oui, recommencer', recommencer, 'Non, continuer'); };
 $('regles').onclick = () => $('dRegles').hidden = false;
 $('fermeRegles').onclick = () => $('dRegles').hidden = true;
+
+/* ---------- Mots fléchés ---------- */
+// Une grille = 8 colonnes x 7 lignes. Chaque entrée : case de la définition | sens | MOT | définition.
+// Sens : h à droite, v en bas, H en dessous puis vers la droite, V à droite puis vers le bas.
+const LF = 8, HF = 7, GF = GRILLES.map(g => g.map(e => {
+  const [c, t, mot, def] = e.split('|'), a = +c, sort = t === 'h' || t === 'V', pas = t === 'h' || t === 'H' ? 1 : LF;
+  const debut = sort ? a + 1 : a + LF;
+  return { c: a, sort, coude: t === 'H' || t === 'V', pas, mot, def, cases: [...mot].map((x, i) => debut + i * pas) };
+}));
+let nf = 0, F, actif = 0, curseur = 0, fautes = [], avis = '', minF;
+const lettresF = () => { const f = memo.fl; if (!f.g[nf]) f.g[nf] = Array(LF * HF + 1).join(' '); return f.g[nf]; };
+function ecrire(i, l) { const s = lettresF(); memo.fl.g[nf] = s.slice(0, i) + l + s.slice(i + 1); fautes = fautes.filter(x => x !== i); }
+function preparerF() { if (!memo.fl) memo.fl = { n: 0, g: {}, ok: {} }; }
+function listeFleches() {
+  preparerF();
+  const f = memo.fl;
+  $('reprendre').textContent = (f.g[f.n] ? 'Continuer la grille ' : 'Commencer la grille ') + (f.n + 1);
+  $('numeros').innerHTML = GF.map((g, i) => `<button data-g="${i}" class="${f.ok[i] ? 'fini' : f.g[i] && f.g[i].trim() ? 'encours' : ''}" aria-label="Grille ${i + 1}${f.ok[i] ? ', terminée' : ''}">${i + 1}${f.ok[i] ? ' ✓' : ''}</button>`).join('');
+}
+function choisirGrille(n) { memo.fl.n = n; garder(); aller('fleche'); }
+$('numeros').onclick = e => { const b = e.target.closest('button'); if (b) choisirGrille(+b.dataset.g); };
+$('reprendre').onclick = () => choisirGrille(memo.fl.n);
+function ouvrirFleche() {
+  nf = memo.fl.n; F = GF[nf]; fautes = []; avis = '';
+  if (memo.fl.ok[nf]) { delete memo.fl.ok[nf]; delete memo.fl.g[nf]; } // une grille finie se rejoue à neuf
+  $('titreFleche').textContent = 'Grille ' + (nf + 1);
+  const parCase = {};
+  F.forEach((m, i) => (parCase[m.c] = parCase[m.c] || []).push(i));
+  let h = '';
+  for (let i = 0; i < LF * HF; i++) {
+    const pos = `left:${i % LF * 12.5}%;top:${Math.floor(i / LF) * 100 / HF}%`;
+    const d = parCase[i];
+    if (d) {
+      d.sort((a, b) => F[b].sort - F[a].sort);
+      h += `<div class="def${d.length > 1 ? ' deux' : ''}" style="${pos}">` + d.map(k => `<button data-m="${k}"><span lang="fr">${F[k].def}</span></button>`).join('') + '</div>';
+    } else h += `<button class="lettre" data-i="${i}" style="${pos}"><b></b></button>`;
+  }
+  $('tableau').innerHTML = h;
+  // Petites flèches, dessinées à l'entrée de chaque mot
+  for (const c in parCase) parCase[c].forEach((k, rang) => {
+    const m = F[k], memeCote = parCase[c].length > 1 && F[parCase[c][0]].sort === F[parCase[c][1]].sort;
+    const s = document.createElement('i');
+    const p = parCase[c].length > 1 && (m.sort || memeCote) ? (rang ? 75 : 25) : 50;
+    s.className = m.sort ? 'gauche' : 'haut';
+    s.style[m.sort ? 'top' : 'left'] = p + '%';
+    s.innerHTML = '<svg viewBox="0 0 20 20"><path d="' + (m.coude ? (m.sort ? 'M0 6H10V11' : 'M6 0V10H11') : (m.sort ? 'M0 10H9' : 'M10 0V9')) + '" fill="none" stroke="currentColor" stroke-width="3"/><path d="' +
+      (m.coude ? (m.sort ? 'M4 10H16L10 19Z' : 'M10 4V16L19 10Z') : (m.sort ? 'M8 4V16L18 10Z' : 'M4 8H16L10 18Z')) + '" fill="currentColor"/></svg>';
+    $('tableau').querySelector(`[data-i="${m.cases[0]}"]`).appendChild(s);
+  });
+  const libre = F.findIndex(m => !plein(m));
+  activer(libre < 0 ? 0 : libre);
+}
+const plein = m => m.cases.every(i => lettresF()[i] !== ' ');
+function activer(k, i) {
+  actif = k; avis = '';
+  const m = F[k], vide = m.cases.filter(x => lettresF()[x] === ' ')[0];
+  curseur = i !== undefined ? i : vide !== undefined ? vide : m.cases[0];
+  dessinerFleche();
+}
+function dessinerFleche() {
+  const m = F[actif], s = lettresF();
+  for (const b of $('tableau').querySelectorAll('.lettre')) {
+    const i = +b.dataset.i;
+    b.firstChild.textContent = s[i];
+    b.className = 'lettre' + (i === curseur ? ' ici' : m.cases.indexOf(i) >= 0 ? ' mot' : '') + (fautes.indexOf(i) >= 0 ? ' faute' : '');
+    b.setAttribute('aria-label', `ligne ${Math.floor(i / LF) + 1}, colonne ${i % LF + 1}, ${s[i] === ' ' ? 'vide' : s[i]}`);
+  }
+  for (const b of $('tableau').querySelectorAll('[data-m]')) b.className = +b.dataset.m === actif ? 'actif' : '';
+  $('defGrande').innerHTML = avis || `${m.def} <small>${m.mot.length} lettres</small>`;
+}
+function annoncer(t) { avis = t; dessinerFleche(); clearTimeout(minF); minF = setTimeout(() => { avis = ''; if (F) dessinerFleche(); }, 3500); }
+// Taille des cases, puis plus gros texte possible dans chaque définition
+function taillerFleche(L, H) {
+  const v = $('flecheVue'), large = L >= 820 && L > H, tete = v.querySelector('header').offsetHeight;
+  v.className = large ? 'jeu large' : 'jeu';
+  const haut = large ? H - tete - 30 : Math.max(290, H - tete - v.querySelector('aside').offsetHeight - 44);
+  const c = Math.floor(Math.min(haut / HF, (large ? L - 390 : L - 20) / LF));
+  const cadre = v.querySelector('.cadre');
+  cadre.style.width = c * LF + 4 + 'px';
+  $('tableau').style.height = c * HF + 'px';
+  $('tableau').style.fontSize = c * .6 + 'px';
+  for (const b of $('tableau').querySelectorAll('[data-m]')) {
+    const t = b.firstChild;
+    let p = Math.min(22, Math.round(c * .24));
+    do t.style.fontSize = p + 'px'; while ((t.offsetHeight > b.clientHeight - 1 || t.scrollWidth > t.clientWidth) && --p > 8);
+  }
+}
+$('tableau').onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.m) return activer(+b.dataset.m);
+  const i = +b.dataset.i, mots = F.map((m, k) => k).filter(k => F[k].cases.indexOf(i) >= 0);
+  // second appui sur la même case : on change de sens
+  let k = mots.indexOf(actif) >= 0 ? actif : mots[0];
+  if (i === curseur && mots.length > 1) k = mots[(mots.indexOf(actif) + 1) % mots.length];
+  activer(k, i);
+};
+function avancer(d) {
+  let k = actif;
+  for (let n = 0; n < F.length; n++) { k = (k + d + F.length) % F.length; if (!plein(F[k])) return activer(k); }
+  activer((actif + d + F.length) % F.length);
+}
+$('defAvant').onclick = () => avancer(-1);
+$('defApres').onclick = () => avancer(1);
+function taper(l) {
+  ecrire(curseur, l); avis = '';
+  const c = F[actif].cases, p = c.indexOf(curseur);
+  if (p < c.length - 1) curseur = c[p + 1];
+  finFleche(); garder(); dessinerFleche();
+}
+function effacer() {
+  const c = F[actif].cases, p = c.indexOf(curseur);
+  avis = '';
+  if (lettresF()[curseur] === ' ' && p > 0) curseur = c[p - 1];
+  ecrire(curseur, ' '); garder(); dessinerFleche();
+}
+function erreursF() {
+  const s = lettresF(), r = [];
+  F.forEach(m => m.cases.forEach((i, k) => { if (s[i] !== m.mot[k] && r.indexOf(i) < 0) r.push(i); }));
+  return r;
+}
+function finFleche() {
+  const e = erreursF();
+  if (!e.length && !memo.fl.ok[nf]) {
+    memo.fl.ok[nf] = 1;
+    const suite = GF.findIndex((g, i) => i > nf && !memo.fl.ok[i]), n = suite < 0 ? (nf + 1) % GF.length : suite, ici = nf;
+    memo.fl.n = n;
+    setTimeout(() => { if (!$('flecheVue').hidden && nf === ici) boite('Bravo !', 'La grille est juste, sans aucune erreur.', 'Grille suivante', () => choisirGrille(n), 'Choisir une grille', () => aller('fleches')); }, 700);
+  } else if (e.length && lettresF().split('').filter(x => x !== ' ').length === LF * HF - $('tableau').querySelectorAll('.def').length) annoncer('Presque ! Touchez « Vérifier » pour voir les erreurs');
+}
+$('verifier').onclick = () => {
+  const s = lettresF();
+  fautes = erreursF().filter(i => s[i] !== ' ');
+  annoncer(fautes.length ? (fautes.length > 1 ? fautes.length + ' lettres à revoir, en rouge' : 'Une lettre à revoir, en rouge') : 'Tout est juste pour l\'instant');
+};
+$('uneLettre').onclick = () => { const m = F[actif]; taper(m.mot[m.cases.indexOf(curseur)]); };
+$('clavier').innerHTML = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(l => `<button data-l="${l}">${l}</button>`).join('') + '<button data-l="" class="long">Effacer</button>';
+$('clavier').onclick = e => { const b = e.target.closest('button'); if (b) b.dataset.l ? taper(b.dataset.l) : effacer(); };
+document.addEventListener('keydown', e => {
+  if ($('flecheVue').hidden || !$('bravo').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^[a-z]$/i.test(e.key)) taper(e.key.toUpperCase());
+  else if (e.key === 'Backspace') { e.preventDefault(); effacer(); }
+});
 
 /* ---------- Démarrage ---------- */
 const demarrer = () => {
