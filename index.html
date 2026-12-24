@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Les jeux de Mamie</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Playwrite+FR+Moderne:wght@400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <meta name="description" content="Mots mêlés, mots fléchés, jeu de dames et memory en gros caractères, pour tablette.">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,7 +17,7 @@
 </head>
 <body>
 
-<section id="accueil" class="vichy">
+<section id="accueil">
   <h1>Les jeux de Mamie</h1>
   <div class="choix">
     <button id="versMots"><span><svg viewBox="0 0 400 300" aria-hidden="true">
@@ -31,10 +31,11 @@
     </svg></span>Jeu de dames</button>
     <button id="versMemory"><span><svg viewBox="0 0 400 300" aria-hidden="true"><g id="miniMemory"></g></svg></span>Memory</button>
   </div>
+  <div class="reglages"><button id="modeFond"></button><button id="modeVoix"></button></div>
 </section>
 
 <section id="themes" hidden>
-  <header class="vichy"><button data-va="accueil">Accueil</button><h2>Choisissez un thème</h2></header>
+  <header><button data-va="accueil">Accueil</button><h2>Choisissez un thème</h2></header>
   <main>
     <div class="niveaux" id="nivMots" role="group" aria-label="Difficulté"><button data-n="0">Facile</button><button data-n="1">Moyen</button><button data-n="2">Difficile</button></div>
     <p class="aide" id="explique"></p>
@@ -44,22 +45,20 @@
 </section>
 
 <section id="grilleVue" class="jeu" hidden>
-  <header class="vichy"><button data-va="themes">Retour</button><h2 id="titreGrille"></h2></header>
+  <header><button data-va="themes">Retour</button><button id="indice">Aidez-moi</button><button id="autre">Autre grille</button></header>
   <main>
-    <div class="cadre"><div id="grille"><svg viewBox="0 0 10 10" id="traits" aria-hidden="true"></svg><div id="cases"></div></div></div>
+    <div class="cadre"><div id="grille"><svg viewBox="0 0 8 8" id="traits" aria-hidden="true"></svg><div id="cases"></div></div></div>
     <aside>
-      <p class="message" id="msgMots" role="status"></p>
-      <ul id="mots"></ul>
-      <div class="boutons"><button id="indice">Aidez-moi</button><button id="autre">Autre grille</button></div>
+      <div class="bandeau" id="motsBandeau"><button class="fleche" id="motAvant" aria-label="Mot précédent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 1v22L2 12z"/></svg></button><button class="message" id="msgMots" aria-live="polite"></button><button class="fleche" id="motApres" aria-label="Mot suivant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 1v22l18-11z"/></svg></button></div>
     </aside>
   </main>
 </section>
 
 <section id="flechesListe" hidden>
-  <header class="vichy"><button data-va="accueil">Accueil</button><h2>Mots fléchés</h2></header>
+  <header><button data-va="accueil">Accueil</button><h2>Mots fléchés</h2></header>
   <main>
     <button class="plein" id="reprendre"></button>
-    <p class="aide">Touchez une définition pour la voir en très grand, puis tapez les lettres.</p>
+    <p class="aide">Touchez une case bleue « ? » : la définition s'affiche en très grand. Touchez la définition pour l'entendre encore.</p>
     <p class="aide"><b>Choisir une autre grille :</b></p>
     <div id="numeros"></div>
     <p class="source">Vocabulaire choisi à partir du dictionnaire de <a href="https://www.lapetitecase.fr">La Petite Case</a> (licence CC BY 4.0), définitions réécrites.</p>
@@ -67,39 +66,34 @@
 </section>
 
 <section id="flecheVue" class="jeu" hidden>
-  <header class="vichy"><button data-va="fleches">Retour</button><h2 id="titreFleche"></h2></header>
+  <header><button data-va="fleches">Retour</button><button id="verifier">Vérifier</button><button id="uneLettre">Une lettre</button></header>
+  <div class="bandeau" id="bandeau"><button class="fleche" id="defAvant" aria-label="Définition précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 1v22L2 12z"/></svg></button><button class="message" id="defGrande" aria-live="polite"></button><button class="fleche" id="defApres" aria-label="Définition suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 1v22l18-11z"/></svg></button></div>
   <main>
     <div class="cadre"><div id="tableau"></div></div>
     <aside>
-      <div id="bandeau"><button id="defAvant" aria-label="Définition précédente">◀</button><p id="defGrande" role="status"></p><button id="defApres" aria-label="Définition suivante">▶</button></div>
       <div id="clavier"></div>
-      <div class="boutons"><button id="verifier">Vérifier</button><button id="uneLettre">Donner une lettre</button></div>
     </aside>
   </main>
 </section>
 
 <section id="dames" class="jeu" hidden>
-  <header class="vichy"><button data-va="accueil">Accueil</button><h2>Jeu de dames</h2></header>
+  <header><button data-va="accueil">Accueil</button><button id="annuler">Annuler</button><button id="options">Options</button></header>
   <main>
     <div class="cadre"><div id="bois"><div id="damier"></div></div></div>
     <aside>
-      <p class="message" id="msgDames" role="status"></p>
+      <button class="message" id="msgDames" aria-live="polite"></button>
       <p class="compte"><span>Blancs : <b id="nbB"></b></span><span>Noirs : <b id="nbN"></b></span></p>
-      <div class="niveaux" id="nivDames" role="group" aria-label="Force de l'ordinateur"><button data-n="0">Facile</button><button data-n="1">Moyen</button><button data-n="2">Difficile</button></div>
-      <div class="boutons"><button id="annuler">Annuler mon coup</button><button id="regles">Les règles</button><button id="adeux"></button><button id="nouvelle">Nouvelle partie</button></div>
     </aside>
   </main>
 </section>
 
 <section id="memory" class="jeu" hidden>
-  <header class="vichy"><button data-va="accueil">Accueil</button><h2>Memory</h2></header>
+  <header><button data-va="accueil">Accueil</button><button id="montrer">Montrer</button><button id="nouveauMemory">Nouvelle partie</button></header>
   <main>
     <div class="cadre"><div id="cartes"></div></div>
     <aside>
-      <p class="message" id="msgMemory" role="status"></p>
-      <p class="compte" id="pairesMemory"></p>
-      <div class="niveaux" id="nivMemory" role="group" aria-label="Nombre de cartes"><button data-n="0">12 cartes</button><button data-n="1">16 cartes</button><button data-n="2">20 cartes</button></div>
-      <div class="boutons"><button id="montrer">Montrer les cartes</button><button id="nouveauMemory">Nouvelle partie</button></div>
+      <button class="message" id="msgMemory" aria-live="polite"></button>
+      <div class="niveaux" id="nivMemory" role="group" aria-label="Nombre de cartes"><button data-n="0">6 cartes</button><button data-n="1">12 cartes</button><button data-n="2">16 cartes</button></div>
     </aside>
   </main>
 </section>
@@ -108,13 +102,18 @@
   <h2 id="bravoTitre"></h2><p id="bravoTexte"></p>
   <button class="plein" id="bravoOui"></button><button id="bravoNon"></button>
 </div></div>
+<div class="voile" id="dOptions" role="dialog" aria-modal="true" aria-label="Options" hidden><div class="boite">
+  <div class="niveaux" id="nivDames" role="group" aria-label="Force de l'ordinateur"><button data-n="0">Facile</button><button data-n="1">Moyen</button><button data-n="2">Difficile</button></div>
+  <button id="nouvelle">Nouvelle partie</button><button id="adeux"></button><button id="regles">Les règles</button>
+  <button class="plein" id="fermeOptions">Revenir au jeu</button>
+</div></div>
 <div class="voile" id="dRegles" role="dialog" aria-modal="true" aria-labelledby="reglesTitre" hidden><div class="boite">
   <h2 id="reglesTitre">Les règles</h2>
   <p><b>Le but :</b> prendre tous les pions de l'autre, ou le bloquer.</p>
   <p><b>Avancer :</b> un pion avance d'une case, en diagonale.</p>
   <p><b>Prendre :</b> on saute par-dessus un pion voisin, en avant ou en arrière, si la case derrière est vide. Prendre est obligatoire. S'il y a plusieurs choix, on doit prendre le plus de pions possible.</p>
   <p><b>La dame :</b> un pion qui termine son coup sur la dernière ligne devient une dame. Elle se déplace d'autant de cases qu'elle veut.</p>
-  <p><b>Pour jouer :</b> touchez un pion entouré de jaune, puis un rond jaune.</p>
+  <p><b>Pour jouer :</b> touchez un pion sur fond bleu, puis une case à rond blanc.</p>
   <button class="plein" id="fermeRegles">J'ai compris</button>
 </div></div>
 
