@@ -6,7 +6,7 @@ let memo = { niveau: 0, finies: {}, rang: {}, trouves: null, dames: null };
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(memo)); } catch (e) {} };
 
 /* ---------- Navigation ---------- */
-const VUES = { accueil: 'accueil', themes: 'themes', grille: 'grilleVue', dames: 'dames', fleches: 'flechesListe', fleche: 'flecheVue' };
+const VUES = { accueil: 'accueil', themes: 'themes', grille: 'grilleVue', dames: 'dames', fleches: 'flechesListe', fleche: 'flecheVue', memory: 'memory' };
 function montrer() {
   let v = location.hash.slice(1);
   if (!VUES[v] || (v === 'grille' && !memo.trouves) || (v === 'fleche' && !memo.fl)) v = 'accueil';
@@ -15,6 +15,7 @@ function montrer() {
   scrollTo(0, 0);
   if (v === 'themes') dessinerThemes();
   if (v === 'grille') ouvrirGrille();
+  if (v === 'memory') ouvrirMemory();
   if (v === 'fleches') listeFleches();
   if (v === 'fleche') ouvrirFleche();
   if (v === 'dames') entrerDames(); else jeton++;
@@ -24,6 +25,7 @@ function montrer() {
 function tailler() {
   const L = document.documentElement.clientWidth, H = window.innerHeight;
   if (!$('flecheVue').hidden) taillerFleche(L, H);
+  if (!$('memory').hidden) taillerMemory(L, H);
   for (const id of ['grilleVue', 'dames']) {
     const v = $(id);
     if (v.hidden) continue;
@@ -44,6 +46,7 @@ const aller = v => { if (location.hash === '#' + v) montrer(); else location.has
 for (const b of document.querySelectorAll('[data-va]')) b.onclick = () => aller(b.dataset.va);
 $('versMots').onclick = () => aller('themes');
 $('versFleches').onclick = () => aller('fleches');
+$('versMemory').onclick = () => aller('memory');
 $('versDames').onclick = () => aller('dames');
 
 function boite(titre, texte, oui, faire, non, sinon) {
@@ -72,6 +75,8 @@ for (let l = 0; l < 4; l++) for (let c = 0; c < 4; c++) mf += `<rect ${FX(c, l)}
 [['A', 1, 0], ['T', 3, 0], ['M', 0, 1], ['I', 1, 1], ['E', 2, 1], ['L', 3, 1], ['L', 1, 2], ['E', 3, 2], ['R', 0, 3], ['E', 1, 3], ['V', 2, 3], ['E', 3, 3]].forEach(x => { mf += `<text x="${90 + x[1] * 75}" y="${67 + x[2] * 65}">${x[0]}</text>`; });
 [[0, 0], [2, 0], [0, 2], [2, 2]].forEach(x => { const a = 50 + x[0] * 75, b = 20 + x[1] * 65; mf += `<path d="M${a + 12} ${b + 20}h46M${a + 12} ${b + 32}h34" stroke="#7a6a3a" stroke-width="5"/><path d="M${a + 75} ${b + 22}l13 9-13 9zM${a + 28} ${b + 65}l9 13 9-13z" fill="#b3122b"/>`; });
 $('miniFleches').innerHTML = mf;
+$('miniMemory').innerHTML = [[62, 14, 0], [206, 14, -1], [62, 156, -1], [206, 156, 0]].map(([x, y, n]) => `<rect x="${x + 6}" y="${y + 8}" width="132" height="132" rx="16" fill="#d7c9cb"/><rect x="${x}" y="${y}" width="132" height="132" rx="16" fill="${n < 0 ? '#b3122b' : '#fff'}" stroke="#1b1718" stroke-width="4"/>` +
+  (n < 0 ? `<path d="M${x + 24} ${y + 66}L${x + 66} ${y + 24}L${x + 108} ${y + 66}L${x + 66} ${y + 108}Z" fill="#ffb3bf"/>` : `<g transform="translate(${x + 14} ${y + 14}) scale(1.04)">${IMAGES[n][1]}</g>`)).join('');
 
 /* ---------- Choix du thème ---------- */
 const EXPLIQUE = ['Les mots se lisent vers la droite ou vers le bas.', 'Il y a aussi des mots en diagonale.', 'Les mots vont dans tous les sens, même à l\'envers.'];
@@ -459,6 +464,85 @@ document.addEventListener('keydown', e => {
   if (/^[a-z]$/i.test(e.key)) taper(e.key.toUpperCase());
   else if (e.key === 'Backspace') { e.preventDefault(); effacer(); }
 });
+
+/* ---------- Memory ---------- */
+// memo.mem = { niv, cartes: [numéros d'images], ok: [1 si trouvée], coups }
+const PLATEAUX = [[4, 3], [4, 4], [5, 4]]; // colonnes x lignes
+let vues = [], montre = 0, finMem;
+const image = n => `<svg viewBox="0 0 100 100" aria-hidden="true">${IMAGES[n][1]}</svg>`;
+function nouveauMemory() {
+  const niv = memo.mem ? memo.mem.niv : 0, avant = memo.mem ? memo.mem.cartes : [];
+  const n = PLATEAUX[niv][0] * PLATEAUX[niv][1] / 2;
+  // d'abord les images absentes de la partie précédente, pour varier
+  const tas = melange(IMAGES.map((x, i) => i), Math.random), choix = tas.filter(i => avant.indexOf(i) < 0).concat(tas.filter(i => avant.indexOf(i) >= 0)).slice(0, n);
+  memo.mem = { niv, cartes: melange(choix.concat(choix), Math.random), ok: [], coups: 0 };
+  garder(); ouvrirMemory();
+}
+function ouvrirMemory() {
+  if (!memo.mem || memo.mem.cartes.every((c, i) => memo.mem.ok[i])) return nouveauMemory();
+  clearTimeout(montre); clearTimeout(finMem); montre = 0; vues = [];
+  $('cartes').innerHTML = memo.mem.cartes.map((c, i) => `<button data-i="${i}"></button>`).join('');
+  for (const b of $('nivMemory').children) b.setAttribute('aria-pressed', +b.dataset.n === memo.mem.niv);
+  dessinerMemory('Touchez deux cartes');
+  tailler();
+}
+function dessinerMemory(texte) {
+  const m = memo.mem;
+  for (const b of $('cartes').children) {
+    const i = +b.dataset.i, vue = montre || m.ok[i] || vues.indexOf(i) >= 0;
+    const c = (vue ? 'vue' : 'dos') + (m.ok[i] ? ' paire' : '');
+    if (b.className !== c) {
+      b.innerHTML = vue ? image(m.cartes[i]) : '<span class="vichy"></span>';
+      b.className = c;
+    }
+    b.setAttribute('aria-label', `Carte ${i + 1} : ${vue ? IMAGES[m.cartes[i]][0] : 'cachée'}`);
+  }
+  $('msgMemory').textContent = texte;
+  $('pairesMemory').textContent = `Paires trouvées : ${m.ok.filter(x => x).length / 2} sur ${m.cartes.length / 2}`;
+}
+$('cartes').onclick = e => {
+  const b = e.target.closest('button'), m = memo.mem;
+  if (!b || montre) return;
+  const i = +b.dataset.i;
+  if (m.ok[i] || (vues.length === 1 && vues[0] === i)) return;
+  // Deux cartes différentes restent visibles tant qu'on n'en touche pas une autre : aucun délai à respecter.
+  if (vues.length === 2) vues = [];
+  vues.push(i);
+  const nom = IMAGES[m.cartes[i]][0];
+  if (vues.length === 1) return dessinerMemory(nom + ' : où est l\'autre\u00a0?');
+  m.coups++;
+  if (m.cartes[vues[0]] !== m.cartes[i]) { garder(); return dessinerMemory('Pas pareil. Retenez-les, puis touchez une carte'); }
+  m.ok[vues[0]] = m.ok[i] = 1;
+  vues = [];
+  garder();
+  dessinerMemory('Bravo, une paire !');
+  if (m.cartes.every((c, k) => m.ok[k])) finMem = setTimeout(() => {
+    if (!$('memory').hidden) boite('Bravo !', `Vous avez trouvé les ${m.cartes.length / 2} paires en ${m.coups} coups.`, 'Rejouer', nouveauMemory, 'Accueil', () => aller('accueil'));
+  }, 1200);
+};
+$('nivMemory').onclick = e => { const b = e.target.closest('button'); if (b && +b.dataset.n !== memo.mem.niv) { memo.mem.niv = +b.dataset.n; nouveauMemory(); } };
+$('nouveauMemory').onclick = nouveauMemory;
+$('montrer').onclick = () => {
+  if (montre) return;
+  vues = [];
+  montre = setTimeout(() => { montre = 0; if (!$('memory').hidden) dessinerMemory('Touchez deux cartes'); }, 4000);
+  dessinerMemory('Regardez bien…');
+};
+function taillerMemory(L, H) {
+  const v = $('memory'), large = L >= 820 && L > H, tete = v.querySelector('header').offsetHeight;
+  v.className = large ? 'jeu large' : 'jeu';
+  const [C, R] = PLATEAUX[memo.mem.niv];
+  const haut = large ? H - tete - 28 : Math.max(300, H - tete - v.querySelector('aside').offsetHeight - 42);
+  const c = Math.floor(Math.min(haut / R, (large ? L - 290 : L - 20) / C, 230));
+  v.querySelector('.cadre').style.width = c * C + 'px';
+  $('cartes').style.height = c * R + 'px';
+  for (const b of $('cartes').children) {
+    const i = +b.dataset.i;
+    b.style.width = b.style.height = c - 10 + 'px';
+    b.style.left = i % C * c + 5 + 'px';
+    b.style.top = Math.floor(i / C) * c + 5 + 'px';
+  }
+}
 
 /* ---------- Démarrage ---------- */
 const demarrer = () => {
