@@ -1,0 +1,90 @@
+/* Pas de grid, clamp, aspect-ratio, gap ni dialog : le site doit marcher sur un iPad sous iOS 9.3. */
+:root{--rouge:#b3122b;--fonce:#7d0a1c;--encre:#1b1718;--bleu:#17457f;--jaune:#ffe169;--trait:#d9c3c6}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:#fff;color:var(--encre);font:22px/1.4 "Atkinson Hyperlegible",Verdana,sans-serif;-webkit-text-size-adjust:100%;-webkit-touch-callout:none}
+[hidden]{display:none!important}
+h1,h2{line-height:1.25;margin:0;font-weight:700}
+button{-webkit-appearance:none;appearance:none;margin:0;font:inherit;font-weight:700;color:var(--encre);background:#fff;border:3px solid var(--rouge);border-radius:16px;min-height:64px;padding:8px 22px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+button:active{background:#fbe3e6}
+button:focus{outline:none}
+button:focus-visible{outline:5px solid var(--bleu);outline-offset:3px}
+button.plein{background:var(--rouge);color:#fff}
+button.plein:active{background:var(--fonce)}
+button:disabled{border-color:#bbb;color:#6b6566;cursor:default}
+.vichy{background-color:#fff;background-image:linear-gradient(90deg,rgba(196,20,48,.5) 50%,rgba(196,20,48,0) 50%),linear-gradient(rgba(196,20,48,.5) 50%,rgba(196,20,48,0) 50%);background-size:64px 64px}
+
+/* Accueil */
+#accueil{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 3vw}
+#accueil h1{font-family:"Playwrite FR Moderne","Bradley Hand","Segoe Script",cursive;font-weight:400;font-size:46px;color:var(--fonce);background:#fff;padding:.45em 1em;margin-bottom:34px;border-radius:14px;box-shadow:0 8px 0 rgba(90,5,20,.28);text-align:center}
+.choix{display:flex;justify-content:center;width:100%;max-width:1060px}
+.choix button{flex:1 1 0%;min-width:0;margin:0 14px;border:0;border-radius:22px;padding:20px;box-shadow:0 12px 0 rgba(90,5,20,.32);font-size:38px}
+.choix span{display:block;position:relative;padding-top:75%;margin-bottom:12px}
+.choix svg{position:absolute;top:0;left:0;width:100%;height:100%}
+
+/* Barre du haut */
+header{padding:10px 14px;display:flex;align-items:center}
+header h2{flex:1 1 0%;min-width:0;margin-left:16px;font-size:32px;background:#fff;border-radius:14px;padding:.35em .6em;text-align:center}
+
+/* Thèmes */
+#themes main{max-width:1180px;margin:auto;padding:20px 24px 60px}
+.niveaux,.boutons,.liste{display:flex;flex-wrap:wrap;margin:0 -6px}
+.niveaux button{flex:1 1 0%;min-width:0;margin:6px;padding:8px 4px}
+.niveaux [aria-pressed=true]{background:var(--bleu);border-color:var(--bleu);color:#fff}
+.niveaux [aria-pressed=false]{border-color:var(--bleu)}
+.aide{margin:10px 0 22px;text-align:center}
+#hasard{width:100%;font-size:28px;min-height:84px}
+#themes h3{font-size:30px;margin:36px 0 12px;color:var(--fonce)}
+.liste button{width:calc(33.33% - 12.1px);margin:6px;min-height:84px;padding:8px;font-size:24px;line-height:1.2;border-color:var(--trait);background:#fff7f7}
+.liste small{display:block;font-weight:400;font-size:19px;margin-top:4px}
+
+/* Écrans de jeu : la taille du plateau est calculée dans tailler() */
+.jeu main{padding:14px 12px}
+.cadre{margin:0 auto 14px}
+.jeu aside{max-width:700px;margin:0 auto}
+.large main{display:flex;justify-content:center;align-items:center}
+.large .cadre{margin:0;flex:none}
+.large aside{flex:1 1 0%;min-width:0;max-width:440px;margin:0 0 0 24px}
+.message{font-size:24px;font-weight:700;text-align:center;background:var(--jaune);border-radius:14px;padding:12px 10px;margin:0 0 10px;line-height:1.3}
+.boutons button{width:calc(50% - 12px);margin:6px;padding:8px 4px}
+
+/* Grille de lettres */
+#grille{position:relative;border:4px solid var(--encre);border-radius:18px;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;cursor:pointer;background:#fff}
+#grille svg{position:absolute;top:0;left:0;width:100%;height:100%}
+#grille line{stroke-width:.8;stroke-linecap:round}
+#cases{position:absolute;top:0;left:0;width:100%;height:100%;font-weight:700}
+#cases span{position:absolute;width:10%;height:10%;text-align:center}
+#cases .indice{-webkit-animation:clin 1s 4;animation:clin 1s 4;border-radius:50%;background:var(--bleu);color:#fff}
+@-webkit-keyframes clin{50%{background:#fff;color:#1b1718}}
+@keyframes clin{50%{background:#fff;color:#1b1718}}
+#mots{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;font-size:25px;line-height:1.35;font-weight:700;text-transform:uppercase}
+#mots li{width:50%;padding:3px 6px;word-wrap:break-word}
+#mots .ok{text-decoration:line-through;font-weight:400;color:#5b5455}
+#mots .ok::after{content:" ✓";display:inline-block;color:#0c6b35;font-weight:700}
+
+/* Damier */
+#bois{background:#5a2f17;border-radius:18px;padding:10px;box-shadow:inset 0 3px 0 #86502c}
+#damier{position:relative;background:#f6e2b8}
+#damier button{position:absolute;width:10%;height:10%;min-height:0;border:0;border-radius:0;padding:0;background:#a8683a}
+#damier button:focus-visible{outline-offset:-5px;z-index:3}
+#damier .trace{background:#c98b4d}
+#damier .but::before{content:"";position:absolute;top:26%;left:26%;width:48%;height:48%;border-radius:50%;background:var(--jaune);border:3px solid #3b1d0c}
+.pion{position:absolute;top:9%;left:9%;width:82%;height:82%;border-radius:50%;pointer-events:none;transition:transform .45s ease-in-out;z-index:1}
+.pion.b{background:radial-gradient(circle,#fffdf6 52%,#d9cdb2 54%,#fffdf6 60%);box-shadow:0 3px 0 #a99a78,0 5px 5px rgba(0,0,0,.4);color:var(--rouge)}
+.pion.n{background:radial-gradient(circle,#2c2729 52%,#6a6063 54%,#231f20 60%);box-shadow:0 3px 0 #000,0 5px 5px rgba(0,0,0,.4);color:#ffd84a}
+.pion svg{position:absolute;top:18%;left:18%;width:64%;height:64%}
+.peut .pion{box-shadow:0 0 0 6px #ffd21f}
+.choisi .pion{box-shadow:0 0 0 6px #45d0ff}
+.pris .pion{opacity:.35}
+.compte{display:flex;justify-content:space-around;margin:0 0 6px}
+
+/* Fenêtres */
+.voile{position:fixed;top:0;left:0;right:0;bottom:0;z-index:10;display:flex;align-items:center;justify-content:center;background:rgba(50,5,15,.65);padding:18px}
+.boite{width:100%;max-width:620px;max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;border:10px solid var(--rouge);border-radius:24px;padding:22px;background:#fff}
+.boite h2{font-size:36px;text-align:center;color:var(--fonce)}
+.boite p{margin:12px 0}
+.boite button{display:block;width:100%;margin-top:14px}
+#bravo{text-align:center}
+@media(min-width:1000px){.liste button{width:calc(25% - 12.1px)}}
+@media(max-width:700px){#accueil h1{font-size:30px}.choix{display:block;max-width:340px}.choix button{display:block;width:100%;margin:0 0 30px;font-size:28px}body{font-size:20px}header button{padding:8px 12px}header h2{font-size:24px;margin-left:10px}.liste button{width:calc(50% - 12px);font-size:21px}#mots{font-size:20px}.boutons button{font-size:19px}.niveaux button{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.pion{transition:none}#cases .indice{-webkit-animation:none;animation:none}}
