@@ -426,6 +426,55 @@ function choisirCoup(b, camp, niveau) {
     }
     return notes.sort(function (x, y) { return y.v - x.v; })[0].m;
 }
+// Images du memory : [nom, dessin dans un carré de 100 x 100]. Formes simples, couleurs franches.
+var oeil = function (x, y, r) {
+    if (r === void 0) { r = 4; }
+    return "<circle cx=\"".concat(x, "\" cy=\"").concat(y, "\" r=\"").concat(r, "\" fill=\"#1b1718\"/><circle cx=\"").concat(x + r * .3, "\" cy=\"").concat(y - r * .35, "\" r=\"").concat(r * .35, "\" fill=\"#fff\"/>");
+};
+var trait = function (d, c, w) {
+    if (w === void 0) { w = 5; }
+    return "<path d=\"".concat(d, "\" fill=\"none\" stroke=\"").concat(c, "\" stroke-width=\"").concat(w, "\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>");
+};
+var forme = function (d, c) { return "<path d=\"".concat(d, "\" fill=\"").concat(c, "\"/>"); };
+var rond = function (x, y, r, c) { return "<circle cx=\"".concat(x, "\" cy=\"").concat(y, "\" r=\"").concat(r, "\" fill=\"").concat(c, "\"/>"); };
+var ovale = function (x, y, a, b, c, t) {
+    if (t === void 0) { t = 0; }
+    return "<ellipse cx=\"".concat(x, "\" cy=\"").concat(y, "\" rx=\"").concat(a, "\" ry=\"").concat(b, "\" fill=\"").concat(c, "\" transform=\"rotate(").concat(t, " ").concat(x, " ").concat(y, ")\"/>");
+};
+var tourne = function (n, f) { return Array.from(Array(n)).map(function (x, i) { return "<g transform=\"rotate(".concat(i * 360 / n, " 50 50)\">").concat(f, "</g>"); }).join(''); };
+var IMAGES = [
+    ['Les cerises', trait('M30 62Q36 30 62 12Q66 38 70 66', '#5b7d1f') + forme('M62 12Q84 4 94 22Q74 32 62 12Z', '#4c9a2a') + rond(29, 72, 20, '#d3122f') + rond(71, 75, 20, '#d3122f') + ovale(22, 65, 4, 7, '#ff9aa8', 35) + ovale(64, 68, 4, 7, '#ff9aa8', 35)],
+    ['La banane', forme('M20 16Q24 10 31 13Q34 48 60 62Q78 70 92 64Q97 69 92 75Q66 96 38 76Q12 54 20 16Z', '#ffd021') + trait('M27 24Q30 56 58 71Q74 78 88 71', '#e0a400', 3) + forme('M19 18L21 7L30 6L31 15Z', '#6b4a16') + forme('M90 63L97 66L92 76L87 73Z', '#6b4a16')],
+    ['Le raisin', trait('M50 28V8', '#7a5a2a', 6) + forme('M52 18Q70 0 88 14Q78 32 52 18Z', '#4c9a2a') + [[26, 36], [42, 34], [58, 34], [74, 36], [34, 50], [50, 50], [66, 50], [42, 65], [58, 65], [50, 80]].map(function (p) { return rond(p[0], p[1], 11, '#7b2fa0') + rond(p[0] - 3, p[1] - 4, 3, '#c99be0'); }).join('')],
+    ['La poire', forme('M50 20Q62 20 64 38Q66 50 76 60Q88 92 50 94Q12 92 24 60Q34 50 36 38Q38 20 50 20Z', '#a8cc2e') + ovale(36, 68, 5, 11, '#dcee8c', 20) + trait('M50 22Q50 12 56 6', '#6b4a16', 6) + forme('M54 16Q70 6 80 16Q68 26 54 16Z', '#3f8a24')],
+    ['La fraise', forme('M50 96Q12 72 13 42Q16 24 50 28Q84 24 87 42Q88 72 50 96Z', '#e4203a') + [[30, 46], [50, 44], [70, 46], [40, 60], [60, 60], [50, 76]].map(function (p) { return ovale(p[0], p[1], 2.5, 4, '#ffe27a'); }).join('') + forme('M50 32L30 40L32 27L14 24L34 17L50 22L66 17L86 24L68 27L70 40Z', '#3f9a2c') + trait('M50 20V7', '#3f9a2c', 6)],
+    ['La carotte', trait('M66 34Q62 16 70 6M66 34Q78 22 92 22M66 34Q74 14 86 10', '#3f9a2c', 7) + forme('M56 28Q76 24 74 44Q62 72 12 92Q6 94 8 88Q28 38 56 28Z', '#f47b16') + trait('M46 40L56 48M34 54L44 62M56 58L48 52M26 70L33 75', '#c45a05', 3)],
+    ['Le chat', forme('M18 46L16 10L42 26H58L84 10L82 46Z', '#f0953a') + forme('M23 30L22 19L32 26ZM77 30L78 19L68 26Z', '#ffc9b8') + ovale(50, 56, 38, 34, '#f0953a') + trait('M50 24V36M39 26L41 36M61 26L59 36', '#b9601a', 4) + oeil(35, 52, 6) + oeil(65, 52, 6) + ovale(50, 72, 17, 12, '#ffe6d0') + forme('M44 63H56L50 70Z', '#d8405c') + trait('M50 70Q48 78 41 76M50 70Q52 78 59 76', '#1b1718', 2.5) + trait('M26 66L6 62M26 72L7 76M74 66L94 62M74 72L93 76', '#1b1718', 2)],
+    ['Le chien', ovale(50, 52, 32, 38, '#d8b48a') + ovale(17, 48, 12, 28, '#6f4320', 12) + ovale(83, 48, 12, 28, '#6f4320', -12) + ovale(65, 42, 12, 14, '#6f4320') + oeil(36, 43, 5) + rond(65, 43, 6.5, '#fff') + oeil(65, 43, 5) + ovale(50, 68, 20, 16, '#fff3e2') + ovale(50, 60, 9, 6.5, '#1b1718') + forme('M43 76H57V86Q50 96 43 86Z', '#ec5a74') + trait('M50 66V74M36 73Q43 80 50 74Q57 80 64 73', '#1b1718', 3)],
+    ['Le poisson', forme('M66 50L96 24Q88 50 96 76Z', '#1d6fc2') + forme('M34 26Q48 6 64 28ZM40 74Q50 92 62 72Z', '#1d6fc2') + ovale(42, 50, 37, 27, '#2f9be8') + trait('M46 30Q56 50 46 70M60 34Q68 50 60 66', '#bfe3ff', 4) + rond(24, 43, 7, '#fff') + oeil(23, 43, 4) + trait('M9 57Q16 60 20 57', '#0f3f73', 3)],
+    ['La coccinelle', trait('M40 20Q36 8 26 8M60 20Q64 8 74 8M16 44L5 38M13 60H2M18 76L7 84M84 44L95 38M87 60H98M82 76L93 84', '#1b1718', 4) + rond(50, 28, 17, '#1b1718') + ovale(50, 60, 37, 35, '#e2182f') + trait('M50 26V94', '#1b1718', 4) + [[32, 46], [68, 46], [27, 67], [73, 67], [40, 81], [60, 81]].map(function (p) { return rond(p[0], p[1], 6.5, '#1b1718'); }).join('') + rond(43, 20, 3.5, '#fff') + rond(57, 20, 3.5, '#fff')],
+    ['Le papillon', ovale(27, 34, 25, 20, '#8a4fd0', 35) + ovale(73, 34, 25, 20, '#8a4fd0', -35) + ovale(31, 70, 18, 15, '#e65aa8', -35) + ovale(69, 70, 18, 15, '#e65aa8', 35) + rond(25, 33, 8, '#ffd84a') + rond(75, 33, 8, '#ffd84a') + rond(30, 71, 6, '#fff') + rond(70, 71, 6, '#fff') + trait('M50 28Q46 12 36 8M50 28Q54 12 64 8', '#3a2140', 3) + ovale(50, 54, 6, 30, '#3a2140')],
+    ['Le canard', forme('M12 52Q24 62 40 56Q56 50 54 38Q50 12 72 12Q90 14 88 32Q86 42 78 48Q92 66 74 80Q58 90 36 84Q10 78 12 52Z', '#ffd021') + forme('M86 24Q100 26 98 34Q92 40 84 36Z', '#f47b16') + forme('M30 62Q48 56 64 62Q60 78 42 76Q32 72 30 62Z', '#e5a800') + oeil(75, 26, 4.5) + trait('M4 92Q12 86 20 92T36 92T52 92T68 92T84 92T98 92', '#2f9be8', 5)],
+    ['L\'escargot', forme('M8 88Q6 80 18 80H66Q74 74 74 50Q74 38 84 38Q95 40 93 54Q90 88 70 90H12Z', '#e0b27a') + trait('M80 40L74 22M88 40L92 22', '#c08a4a', 4) + rond(74, 20, 4, '#1b1718') + rond(92, 20, 4, '#1b1718') + rond(41, 52, 31, '#a8522a') + trait('M41 52Q46 46 50 53Q50 64 38 63Q26 58 31 44Q42 32 57 42Q66 56 57 70', '#ffd9a8', 5) + trait('M84 62Q88 62 90 58', '#1b1718', 2.5)],
+    ['Le hibou', forme('M20 32L18 8L38 20H62L82 8L80 32Q90 94 50 94Q10 94 20 32Z', '#8a5a34') + ovale(50, 70, 20, 20, '#e8c99a') + trait('M42 64L46 68L50 64L54 68L58 64M42 76L46 80L50 76L54 80L58 76', '#8a5a34', 3) + rond(35, 38, 16, '#fff') + rond(65, 38, 16, '#fff') + rond(36, 38, 9, '#ffb400') + rond(64, 38, 9, '#ffb400') + rond(36, 38, 5, '#1b1718') + rond(64, 38, 5, '#1b1718') + forme('M44 47H56L50 58Z', '#f47b16') + trait('M38 94V97M44 94V97M56 94V97M62 94V97', '#f47b16', 4)],
+    ['Le soleil', tourne(12, forme('M44 22L50 3L56 22Z', '#f79a0a')) + rond(50, 50, 27, '#ffcf1f') + oeil(41, 46, 3.5) + oeil(59, 46, 3.5) + trait('M39 57Q50 68 61 57', '#a85a00', 3.5) + rond(34, 56, 4, '#ff9f5a') + rond(66, 56, 4, '#ff9f5a')],
+    ['La lune', rond(50, 50, 46, '#17305f') + forme('M58 14A37 37 0 1 0 84 66A31 31 0 0 1 58 14Z', '#ffe58a') + rond(74, 28, 3, '#fff') + rond(84, 46, 2.5, '#fff') + rond(66, 46, 2.5, '#fff')],
+    ['Le parapluie', trait('M50 12V80Q50 92 61 92Q71 92 71 82', '#6b4a16', 5) + forme('M6 54Q10 14 50 12Q90 14 94 54Q86 46 77 54Q68 46 59 54Q50 46 41 54Q32 46 23 54Q14 46 6 54Z', '#1c8f8a') + forme('M23 54Q26 22 50 12Q74 22 77 54Q68 46 59 54Q50 46 41 54Q32 46 23 54Z', '#5fd0c4') + forme('M41 54Q42 26 50 12Q58 26 59 54Q50 46 41 54Z', '#1c8f8a') + trait('M50 12V6', '#6b4a16', 5)],
+    ['La maison', forme('M68 14H79V36H68Z', '#8a4a34') + forme('M16 46H84V92H16Z', '#ffe9c4') + forme('M4 50L50 10L96 50Z', '#cf3a26') + forme('M42 62H60V92H42Z', '#2d6aa8') + rond(56, 78, 2, '#ffd84a') + forme('M22 58H36V72H22ZM66 58H80V72H66Z', '#7cc8f0') + trait('M29 58V72M22 65H36M73 58V72M66 65H80', '#fff', 2) + forme('M4 92H96V97H4Z', '#4c9a2a')],
+    ['La marguerite', trait('M50 50V97', '#3f8a24', 6) + forme('M50 84Q62 64 82 70Q74 88 50 84Z', '#4c9a2a') + '<g transform="translate(6 -4) scale(.88)">' + tourne(10, '<ellipse cx="50" cy="24" rx="8.5" ry="17" fill="#fff" stroke="#8fb0cf" stroke-width="2"/>') + rond(50, 50, 13, '#ffc21a') + '</g>'],
+    ['La tulipe', trait('M50 50V96', '#3f8a24', 6) + forme('M50 92Q22 86 18 54Q42 62 50 92ZM50 92Q78 86 82 54Q58 62 50 92Z', '#4c9a2a') + forme('M26 10Q38 14 41 24L50 6L59 24Q62 14 74 10Q82 58 50 58Q18 58 26 10Z', '#f0569a') + forme('M50 6Q70 36 50 58Q30 36 50 6Z', '#ff9cc6')],
+    ['Le sapin', forme('M43 80H57V96H43Z', '#7a4a20') + forme('M50 6L72 34H28ZM50 22L80 58H20ZM50 42L90 84H10Z', '#1f7a3c') + rond(42, 48, 4, '#e2182f') + rond(60, 52, 4, '#ffd021') + rond(32, 74, 4, '#ffd021') + rond(52, 70, 4, '#2f9be8') + rond(70, 75, 4, '#e2182f') + rond(50, 28, 4, '#2f9be8')],
+    ['Le champignon', forme('M36 52H64Q62 72 70 90Q50 98 30 90Q38 72 36 52Z', '#fff0d6') + trait('M37 56Q38 74 31 90M63 56Q62 74 69 90', '#d9b98a', 2.5) + forme('M6 56Q8 10 50 10Q92 10 94 56Q50 68 6 56Z', '#d8232f') + rond(34, 30, 8, '#fff') + rond(62, 24, 6, '#fff') + rond(76, 44, 8, '#fff') + rond(50, 46, 7, '#fff') + rond(20, 48, 5, '#fff')],
+    ['La tasse de café', trait('M34 30Q26 22 34 14T34 2M52 30Q44 22 52 14T52 2', '#9aa3ad', 4) + trait('M72 48Q94 44 90 60Q86 72 68 70', '#2867b0', 7) + forme('M14 38H76Q78 84 58 84H32Q12 84 14 38Z', '#2f7fd6') + ovale(45, 39, 31, 7, '#5a3015') + forme('M4 86H86Q80 95 66 95H24Q10 95 4 86Z', '#174f8f') + trait('M22 58H68', '#fff', 5)],
+    ['Le gâteau', forme('M14 50H86V90H14Z', '#f6d9a8') + forme('M14 64H86V72H14Z', '#c22a4c') + forme('M10 46Q10 38 20 38H80Q90 38 90 46V54Q84 64 78 54Q71 66 64 54Q57 64 50 54Q43 66 36 54Q29 64 22 54Q16 64 10 54Z', '#ff9cc6') + forme('M4 90H96V96H4Z', '#8a96a3') + [30, 50, 70].map(function (x) { return forme("M".concat(x - 3, " 20H").concat(x + 3, "V38H").concat(x - 3, "Z"), '#2f9be8') + ovale(x, 13, 4, 7, '#ff9a0a'); }).join('')],
+    ['Le cœur', forme('M50 92Q4 58 6 32Q10 8 32 10Q46 12 50 26Q54 12 68 10Q90 8 94 32Q96 58 50 92Z', '#e4203a') + ovale(25, 30, 7, 12, '#ff94a4', 35)],
+    ['La clé', '<g transform="rotate(-40 50 50)">' + '<circle cx="24" cy="50" r="17" fill="none" stroke="#c98a00" stroke-width="10"/>' + forme('M40 45H96V55H92V70H82V55H76V66H66V55H40Z', '#c98a00') + '</g>'],
+    ['La voiture', forme('M22 48L34 26H66L82 48Z', '#b81a2c') + forme('M31 46L38 32H49V46ZM54 32H63L73 46H54Z', '#bfe6fa') + forme('M6 52Q8 46 18 46H84Q96 48 96 60V72H4Z', '#e4323f') + rond(26, 73, 13, '#22262b') + rond(74, 73, 13, '#22262b') + rond(26, 73, 5.5, '#cfd5db') + rond(74, 73, 5.5, '#cfd5db') + forme('M88 53H96V60H88Z', '#ffe169')],
+    ['Le bateau', trait('M48 8V72', '#6b4a16', 5) + forme('M52 12Q84 36 86 64H52Z', '#fff') + trait('M52 12Q84 36 86 64H52Z', '#1d5fa8', 3) + forme('M43 20V64H16Q22 38 43 20Z', '#f79a0a') + forme('M8 70H92Q86 90 72 90H28Q14 90 8 70Z', '#a8522a') + trait('M2 93Q10 87 18 93T34 93T50 93T66 93T82 93T98 93', '#2f9be8', 6)],
+    ['La montgolfière', trait('M34 62L42 80M66 62L58 80', '#6b4a16', 3) + rond(50, 37, 33, '#f7b500') + forme('M50 4Q20 30 40 68H60Q80 30 50 4Z', '#d8232f') + forme('M50 4Q40 30 46 69H54Q60 30 50 4Z', '#f7b500') + forme('M34 62H66L60 71H40Z', '#a01422') + forme('M39 80H61L58 96H42Z', '#a8683a') + trait('M41 87H59', '#6b4a16', 2.5)],
+    ['Le réveil', trait('M26 84L18 95M74 84L82 95', '#17457f', 7) + ovale(24, 18, 15, 10, '#17457f', -38) + ovale(76, 18, 15, 10, '#17457f', 38) + rond(50, 54, 38, '#17457f') + rond(50, 54, 30, '#fff') + trait('M50 28V32M50 76V80M24 54H28M72 54H76', '#17457f', 4) + trait('M50 54V38M50 54L63 61', '#d3122f', 5) + rond(50, 54, 4, '#1b1718')],
+    ['Les lunettes', trait('M10 46Q8 26 20 22M90 46Q92 26 80 22', '#2b8a5a', 6) + '<circle cx="27" cy="56" r="20" fill="#d8f3ff" stroke="#2b8a5a" stroke-width="7"/><circle cx="73" cy="56" r="20" fill="#d8f3ff" stroke="#2b8a5a" stroke-width="7"/>' + trait('M46 52Q50 46 54 52', '#2b8a5a', 6) + trait('M18 56L27 46M64 56L73 46', '#fff', 4)],
+];
 {
     var $_1 = function (id) { return document.getElementById(id); };
     var CLE_1 = 'jeux-mamie';
@@ -436,7 +485,7 @@ function choisirCoup(b, camp, niveau) {
     }
     catch (e) { } };
     /* ---------- Navigation ---------- */
-    var VUES_1 = { accueil: 'accueil', themes: 'themes', grille: 'grilleVue', dames: 'dames', fleches: 'flechesListe', fleche: 'flecheVue' };
+    var VUES_1 = { accueil: 'accueil', themes: 'themes', grille: 'grilleVue', dames: 'dames', fleches: 'flechesListe', fleche: 'flecheVue', memory: 'memory' };
     function montrer() {
         var v = location.hash.slice(1);
         if (!VUES_1[v] || (v === 'grille' && !memo_1.trouves) || (v === 'fleche' && !memo_1.fl))
@@ -449,6 +498,8 @@ function choisirCoup(b, camp, niveau) {
             dessinerThemes();
         if (v === 'grille')
             ouvrirGrille();
+        if (v === 'memory')
+            ouvrirMemory();
         if (v === 'fleches')
             listeFleches();
         if (v === 'fleche')
@@ -465,6 +516,8 @@ function choisirCoup(b, camp, niveau) {
         var L = document.documentElement.clientWidth, H = window.innerHeight;
         if (!$_1('flecheVue').hidden)
             taillerFleche(L, H);
+        if (!$_1('memory').hidden)
+            taillerMemory(L, H);
         try {
             for (var _b = __values(['grilleVue', 'dames']), _c = _b.next(); !_c.done; _c = _b.next()) {
                 var id = _c.value;
@@ -515,6 +568,7 @@ function choisirCoup(b, camp, niveau) {
     }
     $_1('versMots').onclick = function () { return aller_1('themes'); };
     $_1('versFleches').onclick = function () { return aller_1('fleches'); };
+    $_1('versMemory').onclick = function () { return aller_1('memory'); };
     $_1('versDames').onclick = function () { return aller_1('dames'); };
     function boite(titre, texte, oui, faire, non, sinon) {
         $_1('bravoTitre').textContent = titre;
@@ -549,6 +603,11 @@ function choisirCoup(b, camp, niveau) {
     [['A', 1, 0], ['T', 3, 0], ['M', 0, 1], ['I', 1, 1], ['E', 2, 1], ['L', 3, 1], ['L', 1, 2], ['E', 3, 2], ['R', 0, 3], ['E', 1, 3], ['V', 2, 3], ['E', 3, 3]].forEach(function (x) { mf_1 += "<text x=\"".concat(90 + x[1] * 75, "\" y=\"").concat(67 + x[2] * 65, "\">").concat(x[0], "</text>"); });
     [[0, 0], [2, 0], [0, 2], [2, 2]].forEach(function (x) { var a = 50 + x[0] * 75, b = 20 + x[1] * 65; mf_1 += "<path d=\"M".concat(a + 12, " ").concat(b + 20, "h46M").concat(a + 12, " ").concat(b + 32, "h34\" stroke=\"#7a6a3a\" stroke-width=\"5\"/><path d=\"M").concat(a + 75, " ").concat(b + 22, "l13 9-13 9zM").concat(a + 28, " ").concat(b + 65, "l9 13 9-13z\" fill=\"#b3122b\"/>"); });
     $_1('miniFleches').innerHTML = mf_1;
+    $_1('miniMemory').innerHTML = [[62, 14, 0], [206, 14, -1], [62, 156, -1], [206, 156, 0]].map(function (_a) {
+        var _b = __read(_a, 3), x = _b[0], y = _b[1], n = _b[2];
+        return "<rect x=\"".concat(x + 6, "\" y=\"").concat(y + 8, "\" width=\"132\" height=\"132\" rx=\"16\" fill=\"#d7c9cb\"/><rect x=\"").concat(x, "\" y=\"").concat(y, "\" width=\"132\" height=\"132\" rx=\"16\" fill=\"").concat(n < 0 ? '#b3122b' : '#fff', "\" stroke=\"#1b1718\" stroke-width=\"4\"/>") +
+            (n < 0 ? "<path d=\"M".concat(x + 24, " ").concat(y + 66, "L").concat(x + 66, " ").concat(y + 24, "L").concat(x + 108, " ").concat(y + 66, "L").concat(x + 66, " ").concat(y + 108, "Z\" fill=\"#ffb3bf\"/>") : "<g transform=\"translate(".concat(x + 14, " ").concat(y + 14, ") scale(1.04)\">").concat(IMAGES[n][1], "</g>"));
+    }).join('');
     /* ---------- Choix du thème ---------- */
     var EXPLIQUE_1 = ['Les mots se lisent vers la droite ou vers le bas.', 'Il y a aussi des mots en diagonale.', 'Les mots vont dans tous les sens, même à l\'envers.'];
     function dessinerThemes() {
@@ -1193,6 +1252,138 @@ function choisirCoup(b, camp, niveau) {
             effacer();
         }
     });
+    /* ---------- Memory ---------- */
+    // memo.mem = { niv, cartes: [numéros d'images], ok: [1 si trouvée], coups }
+    var PLATEAUX_1 = [[4, 3], [4, 4], [5, 4]]; // colonnes x lignes
+    var vues_1 = [], montre_1 = 0, finMem_1;
+    var image_1 = function (n) { return "<svg viewBox=\"0 0 100 100\" aria-hidden=\"true\">".concat(IMAGES[n][1], "</svg>"); };
+    function nouveauMemory() {
+        var niv = memo_1.mem ? memo_1.mem.niv : 0, avant = memo_1.mem ? memo_1.mem.cartes : [];
+        var n = PLATEAUX_1[niv][0] * PLATEAUX_1[niv][1] / 2;
+        // d'abord les images absentes de la partie précédente, pour varier
+        var tas = melange(IMAGES.map(function (x, i) { return i; }), Math.random), choix = tas.filter(function (i) { return avant.indexOf(i) < 0; }).concat(tas.filter(function (i) { return avant.indexOf(i) >= 0; })).slice(0, n);
+        memo_1.mem = { niv: niv, cartes: melange(choix.concat(choix), Math.random), ok: [], coups: 0 };
+        garder_1();
+        ouvrirMemory();
+    }
+    function ouvrirMemory() {
+        var e_20, _a;
+        if (!memo_1.mem || memo_1.mem.cartes.every(function (c, i) { return memo_1.mem.ok[i]; }))
+            return nouveauMemory();
+        clearTimeout(montre_1);
+        clearTimeout(finMem_1);
+        montre_1 = 0;
+        vues_1 = [];
+        $_1('cartes').innerHTML = memo_1.mem.cartes.map(function (c, i) { return "<button data-i=\"".concat(i, "\"></button>"); }).join('');
+        try {
+            for (var _b = __values($_1('nivMemory').children), _c = _b.next(); !_c.done; _c = _b.next()) {
+                var b = _c.value;
+                b.setAttribute('aria-pressed', +b.dataset.n === memo_1.mem.niv);
+            }
+        }
+        catch (e_20_1) { e_20 = { error: e_20_1 }; }
+        finally {
+            try {
+                if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
+            }
+            finally { if (e_20) throw e_20.error; }
+        }
+        dessinerMemory('Touchez deux cartes');
+        tailler();
+    }
+    function dessinerMemory(texte) {
+        var e_21, _a;
+        var m = memo_1.mem;
+        try {
+            for (var _b = __values($_1('cartes').children), _c = _b.next(); !_c.done; _c = _b.next()) {
+                var b = _c.value;
+                var i = +b.dataset.i, vue = montre_1 || m.ok[i] || vues_1.indexOf(i) >= 0;
+                var c = (vue ? 'vue' : 'dos') + (m.ok[i] ? ' paire' : '');
+                if (b.className !== c) {
+                    b.innerHTML = vue ? image_1(m.cartes[i]) : '<span class="vichy"></span>';
+                    b.className = c;
+                }
+                b.setAttribute('aria-label', "Carte ".concat(i + 1, " : ").concat(vue ? IMAGES[m.cartes[i]][0] : 'cachée'));
+            }
+        }
+        catch (e_21_1) { e_21 = { error: e_21_1 }; }
+        finally {
+            try {
+                if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
+            }
+            finally { if (e_21) throw e_21.error; }
+        }
+        $_1('msgMemory').textContent = texte;
+        $_1('pairesMemory').textContent = "Paires trouv\u00E9es : ".concat(m.ok.filter(function (x) { return x; }).length / 2, " sur ").concat(m.cartes.length / 2);
+    }
+    $_1('cartes').onclick = function (e) {
+        var b = e.target.closest('button'), m = memo_1.mem;
+        if (!b || montre_1)
+            return;
+        var i = +b.dataset.i;
+        if (m.ok[i] || (vues_1.length === 1 && vues_1[0] === i))
+            return;
+        // Deux cartes différentes restent visibles tant qu'on n'en touche pas une autre : aucun délai à respecter.
+        if (vues_1.length === 2)
+            vues_1 = [];
+        vues_1.push(i);
+        var nom = IMAGES[m.cartes[i]][0];
+        if (vues_1.length === 1)
+            return dessinerMemory(nom + ' : où est l\'autre\u00a0?');
+        m.coups++;
+        if (m.cartes[vues_1[0]] !== m.cartes[i]) {
+            garder_1();
+            return dessinerMemory('Pas pareil. Retenez-les, puis touchez une carte');
+        }
+        m.ok[vues_1[0]] = m.ok[i] = 1;
+        vues_1 = [];
+        garder_1();
+        dessinerMemory('Bravo, une paire !');
+        if (m.cartes.every(function (c, k) { return m.ok[k]; }))
+            finMem_1 = setTimeout(function () {
+                if (!$_1('memory').hidden)
+                    boite('Bravo !', "Vous avez trouv\u00E9 les ".concat(m.cartes.length / 2, " paires en ").concat(m.coups, " coups."), 'Rejouer', nouveauMemory, 'Accueil', function () { return aller_1('accueil'); });
+            }, 1200);
+    };
+    $_1('nivMemory').onclick = function (e) { var b = e.target.closest('button'); if (b && +b.dataset.n !== memo_1.mem.niv) {
+        memo_1.mem.niv = +b.dataset.n;
+        nouveauMemory();
+    } };
+    $_1('nouveauMemory').onclick = nouveauMemory;
+    $_1('montrer').onclick = function () {
+        if (montre_1)
+            return;
+        vues_1 = [];
+        montre_1 = setTimeout(function () { montre_1 = 0; if (!$_1('memory').hidden)
+            dessinerMemory('Touchez deux cartes'); }, 4000);
+        dessinerMemory('Regardez bien…');
+    };
+    function taillerMemory(L, H) {
+        var e_22, _a;
+        var v = $_1('memory'), large = L >= 820 && L > H, tete = v.querySelector('header').offsetHeight;
+        v.className = large ? 'jeu large' : 'jeu';
+        var _b = __read(PLATEAUX_1[memo_1.mem.niv], 2), C = _b[0], R = _b[1];
+        var haut = large ? H - tete - 28 : Math.max(300, H - tete - v.querySelector('aside').offsetHeight - 42);
+        var c = Math.floor(Math.min(haut / R, (large ? L - 290 : L - 20) / C, 230));
+        v.querySelector('.cadre').style.width = c * C + 'px';
+        $_1('cartes').style.height = c * R + 'px';
+        try {
+            for (var _c = __values($_1('cartes').children), _d = _c.next(); !_d.done; _d = _c.next()) {
+                var b = _d.value;
+                var i = +b.dataset.i;
+                b.style.width = b.style.height = c - 10 + 'px';
+                b.style.left = i % C * c + 5 + 'px';
+                b.style.top = Math.floor(i / C) * c + 5 + 'px';
+            }
+        }
+        catch (e_22_1) { e_22 = { error: e_22_1 }; }
+        finally {
+            try {
+                if (_d && !_d.done && (_a = _c.return)) _a.call(_c);
+            }
+            finally { if (e_22) throw e_22.error; }
+        }
+    }
     /* ---------- Démarrage ---------- */
     var demarrer = function () {
         try {

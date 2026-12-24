@@ -5,7 +5,7 @@
 <title>Les jeux de Mamie</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Playwrite+FR+Moderne:wght@400&display=swap" rel="stylesheet">
-<meta name="description" content="Mots mêlés, mots fléchés et jeu de dames en gros caractères, pour tablette.">
+<meta name="description" content="Mots mêlés, mots fléchés, jeu de dames et memory en gros caractères, pour tablette.">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mes jeux">
@@ -29,6 +29,7 @@
     <button id="versDames"><span><svg viewBox="0 0 400 300" aria-hidden="true">
       <rect x="50" y="8" width="300" height="288" rx="14" fill="#5a2f17"/><rect x="50" y="8" width="300" height="280" rx="14" fill="#7a4424"/><g id="miniDamier"></g>
     </svg></span>Jeu de dames</button>
+    <button id="versMemory"><span><svg viewBox="0 0 400 300" aria-hidden="true"><g id="miniMemory"></g></svg></span>Memory</button>
   </div>
 </section>
 
@@ -86,6 +87,19 @@
       <p class="compte"><span>Blancs : <b id="nbB"></b></span><span>Noirs : <b id="nbN"></b></span></p>
       <div class="niveaux" id="nivDames" role="group" aria-label="Force de l'ordinateur"><button data-n="0">Facile</button><button data-n="1">Moyen</button><button data-n="2">Difficile</button></div>
       <div class="boutons"><button id="annuler">Annuler mon coup</button><button id="regles">Les règles</button><button id="adeux"></button><button id="nouvelle">Nouvelle partie</button></div>
+    </aside>
+  </main>
+</section>
+
+<section id="memory" class="jeu" hidden>
+  <header class="vichy"><button data-va="accueil">Accueil</button><h2>Memory</h2></header>
+  <main>
+    <div class="cadre"><div id="cartes"></div></div>
+    <aside>
+      <p class="message" id="msgMemory" role="status"></p>
+      <p class="compte" id="pairesMemory"></p>
+      <div class="niveaux" id="nivMemory" role="group" aria-label="Nombre de cartes"><button data-n="0">12 cartes</button><button data-n="1">16 cartes</button><button data-n="2">20 cartes</button></div>
+      <div class="boutons"><button id="montrer">Montrer les cartes</button><button id="nouveauMemory">Nouvelle partie</button></div>
     </aside>
   </main>
 </section>

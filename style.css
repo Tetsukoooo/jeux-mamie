@@ -120,6 +120,22 @@ header h2{flex:1 1 0%;min-width:0;margin-left:16px;font-size:32px;background:#ff
 .pris .pion{opacity:.35}
 .compte{display:flex;justify-content:space-around;margin:0 0 6px}
 
+/* Memory */
+#memory main{padding:12px 8px}
+#memory .cadre{margin-bottom:10px}
+#memory.large .cadre{margin:0}
+#memory.large aside{max-width:260px;margin-left:12px}
+#memory.large .message{height:122px;display:flex;align-items:center;justify-content:center;font-size:23px}
+#memory.large .boutons button,#memory.large .niveaux button{flex:none;width:calc(100% - 12px);margin:5px 6px}
+#cartes{position:relative}
+#cartes button{position:absolute;min-height:0;padding:0;overflow:hidden;background:#fff;border:4px solid var(--rouge);border-radius:18px;-webkit-animation:tourne .22s;animation:tourne .22s}
+#cartes .dos{border-color:#fff;box-shadow:0 0 0 3px var(--rouge);-webkit-animation:none;animation:none}
+#cartes .dos span{display:block;width:100%;height:100%;background-size:36px 36px}
+#cartes .paire{border-color:#0c6b35;background:#e2f3e6;box-shadow:0 0 0 3px #0c6b35;cursor:default}
+#cartes svg{position:absolute;top:4%;left:4%;width:92%;height:92%}
+@-webkit-keyframes tourne{0%{-webkit-transform:scaleX(.1)}100%{-webkit-transform:scaleX(1)}}
+@keyframes tourne{0%{transform:scaleX(.1)}100%{transform:scaleX(1)}}
+
 /* Fenêtres */
 .voile{position:fixed;top:0;left:0;right:0;bottom:0;z-index:10;display:flex;align-items:center;justify-content:center;background:rgba(50,5,15,.65);padding:18px}
 .boite{width:100%;max-width:620px;max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;border:10px solid var(--rouge);border-radius:24px;padding:22px;background:#fff}
@@ -127,6 +143,7 @@ header h2{flex:1 1 0%;min-width:0;margin-left:16px;font-size:32px;background:#ff
 .boite p{margin:12px 0}
 .boite button{display:block;width:100%;margin-top:14px}
 #bravo{text-align:center}
+@media(min-width:701px) and (max-width:819px){.choix{flex-wrap:wrap;max-width:640px}.choix button{flex:none;width:calc(50% - 20px);margin:0 10px 28px}}
 @media(min-width:1000px){.liste button{width:calc(25% - 12.1px)}}
 @media(max-width:700px){#numeros button{width:calc(25% - 10px)}#clavier button{font-size:22px;min-height:46px;margin:2px;width:calc(10% - 4.1px)}#clavier .long{width:calc(40% - 4.1px)}#defGrande{font-size:20px}#bandeau button{width:46px}#accueil h1{font-size:30px}.choix{display:block;max-width:340px}.choix button{display:block;width:100%;margin:0 0 30px;font-size:28px}body{font-size:20px}header button{padding:8px 12px}header h2{font-size:24px;margin-left:10px}.liste button{width:calc(50% - 12px);font-size:21px}#mots{font-size:20px}.boutons button{font-size:19px}.niveaux button{font-size:18px}}
-@media(prefers-reduced-motion:reduce){.pion{transition:none}#cases .indice{-webkit-animation:none;animation:none}}
+@media(prefers-reduced-motion:reduce){.pion{transition:none}#cartes button{-webkit-animation:none;animation:none}#cases .indice{-webkit-animation:none;animation:none}}
