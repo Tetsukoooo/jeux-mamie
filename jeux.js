@@ -353,11 +353,23 @@ function valeur(b, camp) {
     }
     return v * camp;
 }
+// Force de l'ordinateur. prof : coups calculés d'avance ; bruit : hésitation entre deux coups proches ;
+// oubli : part des coups joués sans regarder la réponse ; aide : distraction en plus par pion d'avance.
+var FORCES = [
+    { prof: 1, bruit: 60, oubli: 0.75, aide: 0.2 },
+    { prof: 1, bruit: 60, oubli: 0.35, aide: 0.08 },
+    { prof: 2, bruit: 20, oubli: 0.12, aide: 0 }
+];
 function choisirCoup(b, camp, niveau) {
     var e_10, _a, e_11, _b;
     var tous = coups(b, camp);
     if (tous.length < 2)
         return tous[0];
+    var f = FORCES[niveau], avance = Math.max(0, valeur(b, camp) / 100);
+    if (Math.random() < Math.min(0.95, f.oubli + f.aide * avance)) {
+        var vite = tous.map(function (m) { return ({ m: m, v: valeur(jouer(b, m), camp) + Math.random() * 20 }); });
+        return vite.sort(function (x, y) { return y.v - x.v; })[0].m;
+    }
     var limite = Date.now() + 700, TROP = {};
     function cherche(b, camp, prof, alpha, beta, ply) {
         var e_12, _a;
@@ -387,10 +399,9 @@ function choisirCoup(b, camp, niveau) {
         }
         return alpha;
     }
-    var bruit = [90, 12, 2][niveau], profMax = [1, 2, 30][niveau];
     var notes = tous.map(function (m) { return ({ m: m, v: 0 }); });
     try {
-        for (var p = 1; p <= profMax; p++) {
+        for (var p = 1; p <= f.prof; p++) {
             var n = [];
             try {
                 for (var notes_1 = (e_10 = void 0, __values(notes)), notes_1_1 = notes_1.next(); !notes_1_1.done; notes_1_1 = notes_1.next()) {
@@ -415,7 +426,7 @@ function choisirCoup(b, camp, niveau) {
     try {
         for (var notes_2 = __values(notes), notes_2_1 = notes_2.next(); !notes_2_1.done; notes_2_1 = notes_2.next()) {
             var n = notes_2_1.value;
-            n.v += Math.random() * bruit;
+            n.v += Math.random() * f.bruit;
         }
     }
     catch (e_11_1) { e_11 = { error: e_11_1 }; }
