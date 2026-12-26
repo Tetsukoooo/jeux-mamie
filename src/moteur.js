@@ -155,9 +155,21 @@ function valeur(b, camp) {
   }
   return v * camp;
 }
+// Force de l'ordinateur. prof : coups calculés d'avance ; bruit : hésitation entre deux coups proches ;
+// oubli : part des coups joués sans regarder la réponse ; aide : distraction en plus par pion d'avance.
+const FORCES = [
+  { prof: 1, bruit: 60, oubli: 0.75, aide: 0.2 },
+  { prof: 1, bruit: 60, oubli: 0.35, aide: 0.08 },
+  { prof: 2, bruit: 20, oubli: 0.12, aide: 0 }
+];
 function choisirCoup(b, camp, niveau) {
   const tous = coups(b, camp);
   if (tous.length < 2) return tous[0];
+  const f = FORCES[niveau], avance = Math.max(0, valeur(b, camp) / 100);
+  if (Math.random() < Math.min(0.95, f.oubli + f.aide * avance)) {
+    const vite = tous.map(m => ({ m, v: valeur(jouer(b, m), camp) + Math.random() * 20 }));
+    return vite.sort((x, y) => y.v - x.v)[0].m;
+  }
   const limite = Date.now() + 700, TROP = {};
   function cherche(b, camp, prof, alpha, beta, ply) {
     if (Date.now() > limite) throw TROP;
@@ -171,16 +183,15 @@ function choisirCoup(b, camp, niveau) {
     }
     return alpha;
   }
-  const bruit = [90, 12, 2][niveau], profMax = [1, 2, 30][niveau];
   let notes = tous.map(m => ({ m, v: 0 }));
   try {
-    for (let p = 1; p <= profMax; p++) {
+    for (let p = 1; p <= f.prof; p++) {
       const n = [];
       for (const { m } of notes) n.push({ m, v: -cherche(jouer(b, m), -camp, p - 1, -99999, 99999, 1) });
       notes = n.sort((x, y) => y.v - x.v);
     }
   } catch (e) { if (e !== TROP) throw e; }
-  for (const n of notes) n.v += Math.random() * bruit;
+  for (const n of notes) n.v += Math.random() * f.bruit;
   return notes.sort((x, y) => y.v - x.v)[0].m;
 }
 if (typeof module !== 'undefined') module.exports = { creerGrille, lettres, plateauInitial, coups, jouer, choisirCoup, TAILLE };
